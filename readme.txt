@@ -43,7 +43,7 @@ Site to Agents includes a built-in **Health Check** that simulates both a browse
 
 == Screenshots ==
 
-1. Settings -> Site to Agents with one-click AI policies, plain-language permissions, and live Health Check.
+1. Settings -> Site to Agents with clean Markdown & /llms.txt controls and live Health Check.
 2. Live AI View preview showing clean Markdown output, YAML frontmatter, token estimate, and Copy action.
 3. Live Site Guide (/llms.txt) preview alongside expanded Advanced & developer settings.
 

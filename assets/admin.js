@@ -17,16 +17,6 @@
     const selfTestResults = document.getElementById('sta_selftest_results');
     const summaryBox = document.getElementById('sta_policy_summary');
 
-    const presetsWrap = form.querySelector('[data-presets]');
-    let presets = {};
-    if (presetsWrap) {
-      try {
-        presets = JSON.parse(presetsWrap.getAttribute('data-presets') || '{}');
-      } catch (_) {
-        presets = {};
-      }
-    }
-
     const isChecked = (id) => Boolean(document.getElementById(id)?.checked);
     const setChecked = (key, value) => {
       const cb = form.querySelector(`input[type="checkbox"][name$="[${key}]"]`);
@@ -83,6 +73,7 @@
       const enabledLabel = previewRoot.dataset.labelEnabled || 'Enabled';
       const disabledLabel = previewRoot.dataset.labelDisabled || 'Off';
 
+      const signalOn = enabled && isChecked('sta_content_signal_enabled');
       const states = {
         reading: {
           on: enabled && isChecked('sta_markdown_enabled'),
@@ -93,12 +84,12 @@
           text: enabled && isChecked('sta_llms_txt_enabled') ? enabledLabel : disabledLabel,
         },
         search: {
-          on: enabled && (signalValue('signal_search', 'yes') === 'yes' || signalValue('signal_ai_input', 'yes') === 'yes'),
-          text: enabled && (signalValue('signal_search', 'yes') === 'yes' || signalValue('signal_ai_input', 'yes') === 'yes') ? onLabel : offLabel,
+          on: signalOn && (signalValue('signal_search', 'yes') === 'yes' || signalValue('signal_ai_input', 'yes') === 'yes'),
+          text: signalOn && (signalValue('signal_search', 'yes') === 'yes' || signalValue('signal_ai_input', 'yes') === 'yes') ? onLabel : offLabel,
         },
         training: {
-          on: enabled && signalValue('signal_ai_train', 'no') === 'yes',
-          text: enabled && signalValue('signal_ai_train', 'no') === 'yes' ? onLabel : offLabel,
+          on: signalOn && signalValue('signal_ai_train', 'no') === 'yes',
+          text: signalOn && signalValue('signal_ai_train', 'no') === 'yes' ? onLabel : offLabel,
         },
       };
 
@@ -113,34 +104,6 @@
         if (valueEl) {
           valueEl.textContent = state.text;
         }
-      });
-    }
-
-    function syncActivePreset() {
-      if (!presetsWrap) {
-        return;
-      }
-      presetsWrap.querySelectorAll('[data-preset]').forEach((button) => {
-        const key = button.getAttribute('data-preset');
-        const preset = key ? presets[key] : null;
-        if (!preset) {
-          return;
-        }
-
-        let matches = isChecked('sta_enabled') === Boolean(preset.enabled)
-          && isChecked('sta_markdown_enabled') === Boolean(preset.markdown_enabled)
-          && isChecked('sta_llms_txt_enabled') === Boolean(preset.llms_txt_enabled)
-          && isChecked('sta_llms_full_enabled') === Boolean(preset.llms_full_enabled)
-          && isChecked('sta_content_signal_enabled') === Boolean(preset.content_signal_enabled);
-
-        if (matches && preset.signal_ai_train) {
-          matches = signalValue('signal_ai_train', 'no') === preset.signal_ai_train
-            && signalValue('signal_search', 'yes') === preset.signal_search
-            && signalValue('signal_ai_input', 'yes') === preset.signal_ai_input;
-        }
-
-        button.classList.toggle('is-active', matches);
-        button.setAttribute('aria-pressed', matches ? 'true' : 'false');
       });
     }
 
@@ -179,7 +142,6 @@
       }
 
       updateSummary();
-      syncActivePreset();
     }
 
     // Tab switching
@@ -195,38 +157,6 @@
     tabs.forEach((tab) => {
       tab.addEventListener('click', () => {
         activateTab(tab.getAttribute('data-tab'));
-      });
-    });
-
-    // Presets
-    presetsWrap?.querySelectorAll('[data-preset]').forEach((button) => {
-      button.addEventListener('click', () => {
-        const key = button.getAttribute('data-preset');
-        const preset = key ? presets[key] : null;
-        if (!preset) {
-          return;
-        }
-
-        [
-          'enabled',
-          'markdown_enabled',
-          'negotiation_enabled',
-          'suffix_enabled',
-          'llms_txt_enabled',
-          'llms_full_enabled',
-          'content_signal_enabled',
-          'discovery_headers',
-        ].forEach((k) => {
-          if (typeof preset[k] === 'boolean') {
-            setChecked(k, preset[k]);
-          }
-        });
-
-        if (preset.signal_ai_train) setSignalValue('signal_ai_train', preset.signal_ai_train);
-        if (preset.signal_search) setSignalValue('signal_search', preset.signal_search);
-        if (preset.signal_ai_input) setSignalValue('signal_ai_input', preset.signal_ai_input);
-
-        updatePreview();
       });
     });
 

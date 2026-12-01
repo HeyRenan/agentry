@@ -132,7 +132,37 @@ final class AdminPage
             <header class="sta-topbar">
                 <div class="sta-topbar__brand">
                     <span class="sta-brand-icon" aria-hidden="true">
-                        <span class="dashicons dashicons-media-text"></span>
+                        <svg viewBox="0 0 256 256" width="36" height="36" focusable="false">
+                            <defs>
+                                <clipPath id="staIconClip">
+                                    <rect width="256" height="256" rx="54"/>
+                                </clipPath>
+                                <linearGradient id="staIconBg" x1="0" y1="0" x2="1" y2="1">
+                                    <stop offset="0%" stop-color="#0b1220"/>
+                                    <stop offset="100%" stop-color="#152238"/>
+                                </linearGradient>
+                                <linearGradient id="staIconAccent" x1="0" y1="0" x2="1" y2="1">
+                                    <stop offset="0%" stop-color="#10b981"/>
+                                    <stop offset="100%" stop-color="#6366f1"/>
+                                </linearGradient>
+                            </defs>
+                            <g clip-path="url(#staIconClip)">
+                                <rect width="256" height="256" fill="url(#staIconBg)"/>
+                                <circle cx="194" cy="64" r="76" fill="#10b981" fill-opacity="0.14"/>
+                            </g>
+                            <rect x="46" y="42" width="124" height="162" rx="18" fill="#0f172a" stroke="#334155" stroke-width="6"/>
+                            <g transform="translate(12, 0)">
+                                <rect x="68" y="68" width="10" height="44" rx="5" fill="#10b981" transform="skewX(-10)"/>
+                                <rect x="90" y="68" width="10" height="44" rx="5" fill="#10b981" transform="skewX(-10)"/>
+                                <rect x="52" y="79" width="44" height="9" rx="4.5" fill="#34d399"/>
+                                <rect x="50" y="95" width="44" height="9" rx="4.5" fill="#34d399"/>
+                            </g>
+                            <rect x="66" y="132" width="84" height="10" rx="5" fill="#94a3b8"/>
+                            <rect x="66" y="152" width="66" height="10" rx="5" fill="#64748b"/>
+                            <rect x="66" y="172" width="76" height="10" rx="5" fill="#475569"/>
+                            <circle cx="186" cy="148" r="36" fill="#0b1220" stroke="url(#staIconAccent)" stroke-width="8"/>
+                            <path d="M186 125l5.2 15.8L207 146l-15.8 5.2L186 167l-5.2-15.8L165 146l15.8-5.2L186 125z" fill="#34d399"/>
+                        </svg>
                     </span>
                     <div>
                         <div class="sta-title-row">
@@ -176,9 +206,7 @@ final class AdminPage
                     <form id="site-to-agents-form" action="<?php echo esc_url(admin_url('options.php')); ?>" method="post">
                         <?php
                         settings_fields(self::OPTION_GROUP);
-                        $this->renderPresetsSection();
                         $this->renderReadingSection($options);
-                        $this->renderSignalsSection($options);
                         $this->renderAdvancedSection($options);
                         ?>
 
@@ -204,37 +232,6 @@ final class AdminPage
         <?php
     }
 
-    private function renderPresetsSection(): void
-    {
-        $presets = Options::presets();
-        ?>
-        <section class="sta-card">
-            <div class="sta-card__head">
-                <h2><?php esc_html_e('1. Choose your AI policy', 'site-to-agents'); ?></h2>
-                <p class="sta-card__desc"><?php esc_html_e('Pick a starting profile in one click. You can customize every setting below.', 'site-to-agents'); ?></p>
-            </div>
-            <div class="sta-presets" data-presets="<?php echo esc_attr((string) wp_json_encode($presets)); ?>">
-                <?php foreach ($presets as $key => $preset) : ?>
-                    <button type="button" class="sta-preset-card" data-preset="<?php echo esc_attr((string) $key); ?>" aria-pressed="false">
-                        <span class="sta-preset-card__top">
-                            <span class="sta-preset-card__icon" aria-hidden="true">
-                                <span class="dashicons <?php echo esc_attr((string) ($preset['icon'] ?? 'dashicons-admin-generic')); ?>"></span>
-                            </span>
-                            <span class="sta-preset-card__title"><?php echo esc_html((string) $preset['label']); ?></span>
-                            <?php if (!empty($preset['badge'])) : ?>
-                                <span class="sta-preset-badge"><?php echo esc_html((string) $preset['badge']); ?></span>
-                            <?php endif; ?>
-                        </span>
-                        <?php if (!empty($preset['description'])) : ?>
-                            <span class="sta-preset-card__desc"><?php echo esc_html((string) $preset['description']); ?></span>
-                        <?php endif; ?>
-                    </button>
-                <?php endforeach; ?>
-            </div>
-        </section>
-        <?php
-    }
-
     /**
      * @param array<string, mixed> $options
      */
@@ -247,8 +244,8 @@ final class AdminPage
         ?>
         <section class="sta-card">
             <div class="sta-card__head">
-                <h2><?php esc_html_e('2. What AI assistants can read', 'site-to-agents'); ?></h2>
-                <p class="sta-card__desc"><?php esc_html_e('Control which parts of your site are shared in a clean, distraction-free format.', 'site-to-agents'); ?></p>
+                <h2><?php esc_html_e('Markdown & /llms.txt', 'site-to-agents'); ?></h2>
+                <p class="sta-card__desc"><?php esc_html_e('Control which parts of your site are shared with AI assistants in a clean, distraction-free format.', 'site-to-agents'); ?></p>
             </div>
 
             <div class="sta-rows sta-field">
@@ -332,44 +329,6 @@ final class AdminPage
     /**
      * @param array<string, mixed> $options
      */
-    private function renderSignalsSection(array $options): void
-    {
-        ?>
-        <section class="sta-card">
-            <div class="sta-card__head">
-                <h2><?php esc_html_e('3. How AI may use your content', 'site-to-agents'); ?></h2>
-                <p class="sta-card__desc"><?php esc_html_e('Set Content-Signal permissions without modifying robots.txt or conflicting with Cloudflare or SEO plugins.', 'site-to-agents'); ?></p>
-            </div>
-
-            <div class="sta-rows">
-                <?php
-                $this->renderSignalSwitch(
-                    'signal_search',
-                    __('Appear in AI search results', 'site-to-agents'),
-                    __('Let AI search engines index your pages and send visitors back to your site.', 'site-to-agents'),
-                    (string) ($options['signal_search'] ?? 'yes') === 'yes'
-                );
-                $this->renderSignalSwitch(
-                    'signal_ai_input',
-                    __('Quote in real-time AI answers', 'site-to-agents'),
-                    __('Allow assistants like ChatGPT, Claude, and Perplexity to cite your pages when answering users.', 'site-to-agents'),
-                    (string) ($options['signal_ai_input'] ?? 'yes') === 'yes'
-                );
-                $this->renderSignalSwitch(
-                    'signal_ai_train',
-                    __('Train future AI models', 'site-to-agents'),
-                    __('Allow AI companies to use your text when training new models.', 'site-to-agents'),
-                    (string) ($options['signal_ai_train'] ?? 'no') === 'yes'
-                );
-                ?>
-            </div>
-        </section>
-        <?php
-    }
-
-    /**
-     * @param array<string, mixed> $options
-     */
     private function renderAdvancedSection(array $options): void
     {
         ?>
@@ -379,82 +338,118 @@ final class AdminPage
                     <span class="dashicons dashicons-admin-tools" aria-hidden="true"></span>
                     <span><?php esc_html_e('Advanced & developer settings', 'site-to-agents'); ?></span>
                 </span>
-                <span class="sta-advanced-card__hint"><?php esc_html_e('Content negotiation, frontmatter, caching, and JSON backup', 'site-to-agents'); ?></span>
+                <span class="sta-advanced-card__hint"><?php esc_html_e('Content-Signal permissions, headers, caching, and JSON backup', 'site-to-agents'); ?></span>
             </summary>
 
             <div class="sta-advanced-card__body">
-                <div class="sta-toggles sta-field">
-                    <?php
-                    $this->renderToggle('negotiation_enabled', __('Respond to Accept: text/markdown on canonical URLs (Cloudflare-style)', 'site-to-agents'), !empty($options['negotiation_enabled']), 'sta_negotiation_enabled');
-                    $this->renderToggle('suffix_enabled', __('Enable .md and ?format=md URL fallbacks', 'site-to-agents'), !empty($options['suffix_enabled']), 'sta_suffix_enabled');
-                    $this->renderToggle('include_frontmatter', __('Include YAML frontmatter metadata block', 'site-to-agents'), !empty($options['include_frontmatter']), 'sta_include_frontmatter');
-                    $this->renderToggle('strip_hidden', __('Strip CSS-hidden and aria-hidden elements (anti-injection)', 'site-to-agents'), !empty($options['strip_hidden']), 'sta_strip_hidden');
-                    $this->renderToggle('include_comments', __('Include approved comments (marked as untrusted UGC)', 'site-to-agents'), !empty($options['include_comments']), 'sta_include_comments');
-                    $this->renderToggle('llms_full_enabled', __('Serve full corpus at /llms-full.txt', 'site-to-agents'), !empty($options['llms_full_enabled']), 'sta_llms_full_enabled');
-                    $this->renderToggle('content_signal_enabled', __('Emit Content-Signal HTTP header', 'site-to-agents'), !empty($options['content_signal_enabled']), 'sta_content_signal_enabled');
-                    $this->renderToggle('discovery_headers', __('Emit RFC 8288 Link headers and <link rel="alternate" type="text/markdown">', 'site-to-agents'), !empty($options['discovery_headers']), 'sta_discovery_headers');
-                    ?>
-                </div>
-
-                <div class="sta-two-col sta-field">
-                    <div>
-                        <label class="sta-label" for="sta_llms_max_items"><?php esc_html_e('Max entries in /llms.txt', 'site-to-agents'); ?></label>
-                        <input
-                            type="number"
-                            id="sta_llms_max_items"
-                            class="sta-input sta-input--short"
-                            name="<?php echo esc_attr(SITE_TO_AGENTS_OPTION . '[llms_max_items]'); ?>"
-                            value="<?php echo esc_attr((string) ($options['llms_max_items'] ?? 50)); ?>"
-                            min="5"
-                            max="200"
-                            step="1"
-                        >
+                <div class="sta-advanced-group">
+                    <h3 class="sta-advanced-group__title"><?php esc_html_e('AI permissions (Content-Signal)', 'site-to-agents'); ?></h3>
+                    <div class="sta-toggles sta-field">
+                        <?php
+                        $this->renderToggle('content_signal_enabled', __('Emit Content-Signal HTTP header', 'site-to-agents'), !empty($options['content_signal_enabled']), 'sta_content_signal_enabled');
+                        ?>
                     </div>
-                    <div>
-                        <label class="sta-label" for="sta_cache_ttl"><?php esc_html_e('Cache TTL (seconds)', 'site-to-agents'); ?></label>
-                        <input
-                            type="number"
-                            id="sta_cache_ttl"
-                            class="sta-input sta-input--short"
-                            name="<?php echo esc_attr(SITE_TO_AGENTS_OPTION . '[cache_ttl]'); ?>"
-                            value="<?php echo esc_attr((string) ($options['cache_ttl'] ?? 3600)); ?>"
-                            min="0"
-                            max="86400"
-                            step="60"
-                        >
-                        <p class="sta-hint"><?php esc_html_e('0 disables transient caching. Auto-purges on save.', 'site-to-agents'); ?></p>
+                    <div class="sta-rows">
+                        <?php
+                        $this->renderSignalSwitch(
+                            'signal_search',
+                            __('Appear in AI search results', 'site-to-agents'),
+                            __('Let AI search engines index your pages and send visitors back to your site.', 'site-to-agents'),
+                            (string) ($options['signal_search'] ?? 'yes') === 'yes'
+                        );
+                        $this->renderSignalSwitch(
+                            'signal_ai_input',
+                            __('Quote in real-time AI answers', 'site-to-agents'),
+                            __('Allow assistants like ChatGPT, Claude, and Perplexity to cite your pages when answering users.', 'site-to-agents'),
+                            (string) ($options['signal_ai_input'] ?? 'yes') === 'yes'
+                        );
+                        $this->renderSignalSwitch(
+                            'signal_ai_train',
+                            __('Train future AI models', 'site-to-agents'),
+                            __('Allow AI companies to use your text when training new models.', 'site-to-agents'),
+                            (string) ($options['signal_ai_train'] ?? 'no') === 'yes'
+                        );
+                        ?>
                     </div>
                 </div>
 
-                <div
-                    class="sta-transfer"
-                    data-transfer
-                    data-version="<?php echo esc_attr(SITE_TO_AGENTS_VERSION); ?>"
-                    data-msg-exported="<?php esc_attr_e('Settings exported to JSON.', 'site-to-agents'); ?>"
-                    data-msg-imported="<?php esc_attr_e('Settings loaded into preview. Click "Save changes" to apply.', 'site-to-agents'); ?>"
-                    data-msg-invalid="<?php esc_attr_e('Invalid Site to Agents JSON file.', 'site-to-agents'); ?>"
-                >
-                    <div class="sta-transfer__buttons">
-                        <button type="button" class="sta-btn-secondary" data-export-json>
-                            <?php esc_html_e('Export JSON', 'site-to-agents'); ?>
-                        </button>
-                        <button type="button" class="sta-btn-secondary" data-import-json>
-                            <?php esc_html_e('Import JSON', 'site-to-agents'); ?>
-                        </button>
-                        <button type="submit" form="site-to-agents-purge-form" class="sta-btn-secondary">
-                            <?php esc_html_e('Clear AI cache', 'site-to-agents'); ?>
-                        </button>
-                        <button
-                            type="submit"
-                            form="site-to-agents-reset-form"
-                            class="sta-btn-danger"
-                            data-confirm-reset="<?php esc_attr_e('Restore all Site to Agents settings to defaults?', 'site-to-agents'); ?>"
-                        >
-                            <?php esc_html_e('Reset to defaults', 'site-to-agents'); ?>
-                        </button>
-                        <input type="file" accept="application/json,.json" data-import-file hidden>
+                <div class="sta-advanced-group">
+                    <h3 class="sta-advanced-group__title"><?php esc_html_e('Markdown & headers', 'site-to-agents'); ?></h3>
+                    <div class="sta-toggles">
+                        <?php
+                        $this->renderToggle('negotiation_enabled', __('Respond to Accept: text/markdown on canonical URLs (Cloudflare-style)', 'site-to-agents'), !empty($options['negotiation_enabled']), 'sta_negotiation_enabled');
+                        $this->renderToggle('suffix_enabled', __('Enable .md and ?format=md URL fallbacks', 'site-to-agents'), !empty($options['suffix_enabled']), 'sta_suffix_enabled');
+                        $this->renderToggle('include_frontmatter', __('Include YAML frontmatter metadata block', 'site-to-agents'), !empty($options['include_frontmatter']), 'sta_include_frontmatter');
+                        $this->renderToggle('strip_hidden', __('Strip CSS-hidden and aria-hidden elements (anti-injection)', 'site-to-agents'), !empty($options['strip_hidden']), 'sta_strip_hidden');
+                        $this->renderToggle('include_comments', __('Include approved comments (marked as untrusted UGC)', 'site-to-agents'), !empty($options['include_comments']), 'sta_include_comments');
+                        $this->renderToggle('llms_full_enabled', __('Serve full corpus at /llms-full.txt', 'site-to-agents'), !empty($options['llms_full_enabled']), 'sta_llms_full_enabled');
+                        $this->renderToggle('discovery_headers', __('Emit RFC 8288 Link headers and <link rel="alternate" type="text/markdown">', 'site-to-agents'), !empty($options['discovery_headers']), 'sta_discovery_headers');
+                        ?>
                     </div>
-                    <p class="sta-transfer__status" data-transfer-status hidden></p>
+                </div>
+
+                <div class="sta-advanced-group">
+                    <h3 class="sta-advanced-group__title"><?php esc_html_e('Cache & backup', 'site-to-agents'); ?></h3>
+                    <div class="sta-two-col sta-field">
+                        <div>
+                            <label class="sta-label" for="sta_llms_max_items"><?php esc_html_e('Max entries in /llms.txt', 'site-to-agents'); ?></label>
+                            <input
+                                type="number"
+                                id="sta_llms_max_items"
+                                class="sta-input sta-input--short"
+                                name="<?php echo esc_attr(SITE_TO_AGENTS_OPTION . '[llms_max_items]'); ?>"
+                                value="<?php echo esc_attr((string) ($options['llms_max_items'] ?? 50)); ?>"
+                                min="5"
+                                max="200"
+                                step="1"
+                            >
+                        </div>
+                        <div>
+                            <label class="sta-label" for="sta_cache_ttl"><?php esc_html_e('Cache TTL (seconds)', 'site-to-agents'); ?></label>
+                            <input
+                                type="number"
+                                id="sta_cache_ttl"
+                                class="sta-input sta-input--short"
+                                name="<?php echo esc_attr(SITE_TO_AGENTS_OPTION . '[cache_ttl]'); ?>"
+                                value="<?php echo esc_attr((string) ($options['cache_ttl'] ?? 3600)); ?>"
+                                min="0"
+                                max="86400"
+                                step="60"
+                            >
+                            <p class="sta-hint"><?php esc_html_e('0 disables transient caching. Auto-purges on save.', 'site-to-agents'); ?></p>
+                        </div>
+                    </div>
+
+                    <div
+                        class="sta-transfer"
+                        data-transfer
+                        data-version="<?php echo esc_attr(SITE_TO_AGENTS_VERSION); ?>"
+                        data-msg-exported="<?php esc_attr_e('Settings exported to JSON.', 'site-to-agents'); ?>"
+                        data-msg-imported="<?php esc_attr_e('Settings loaded into preview. Click "Save changes" to apply.', 'site-to-agents'); ?>"
+                        data-msg-invalid="<?php esc_attr_e('Invalid Site to Agents JSON file.', 'site-to-agents'); ?>"
+                    >
+                        <div class="sta-transfer__buttons">
+                            <button type="button" class="sta-btn-secondary" data-export-json>
+                                <?php esc_html_e('Export JSON', 'site-to-agents'); ?>
+                            </button>
+                            <button type="button" class="sta-btn-secondary" data-import-json>
+                                <?php esc_html_e('Import JSON', 'site-to-agents'); ?>
+                            </button>
+                            <button type="submit" form="site-to-agents-purge-form" class="sta-btn-secondary">
+                                <?php esc_html_e('Clear AI cache', 'site-to-agents'); ?>
+                            </button>
+                            <button
+                                type="submit"
+                                form="site-to-agents-reset-form"
+                                class="sta-btn-danger"
+                                data-confirm-reset="<?php esc_attr_e('Restore all Site to Agents settings to defaults?', 'site-to-agents'); ?>"
+                            >
+                                <?php esc_html_e('Reset to defaults', 'site-to-agents'); ?>
+                            </button>
+                            <input type="file" accept="application/json,.json" data-import-file hidden>
+                        </div>
+                        <p class="sta-transfer__status" data-transfer-status hidden></p>
+                    </div>
                 </div>
             </div>
         </details>

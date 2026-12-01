@@ -69,10 +69,22 @@ msgstr ""
 msgid "Serve clean Markdown on your URLs without publishing /llms.txt or Content-Signal headers."
 msgstr ""
 
-msgid "2. What AI assistants can read"
+msgid "Markdown & /llms.txt"
 msgstr ""
 
-msgid "Control which parts of your site are shared in a clean, distraction-free format."
+msgid "Control which parts of your site are shared with AI assistants in a clean, distraction-free format."
+msgstr ""
+
+msgid "Content-Signal permissions, headers, caching, and JSON backup"
+msgstr ""
+
+msgid "AI permissions (Content-Signal)"
+msgstr ""
+
+msgid "Markdown & headers"
+msgstr ""
+
+msgid "Cache & backup"
 msgstr ""
 
 msgid "Enable Site to Agents"
