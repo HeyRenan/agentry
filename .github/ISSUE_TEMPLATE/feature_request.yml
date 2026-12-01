@@ -1,0 +1,19 @@
+name: Feature request
+description: Suggest an improvement for Site to Agents
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What problem does this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Keep it lightweight and dependency-free.
+    validations:
+      required: true

@@ -1,0 +1,53 @@
+=== Site to Agents ===
+Contributors: heyrenan
+Tags: ai agents, markdown, llms.txt, content-signal, llm
+Requires at least: 6.7
+Tested up to: 7.1
+Requires PHP: 8.1
+Stable tag: 1.0.0
+License: GPLv2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+
+Serve clean Markdown (Accept: text/markdown, .md), /llms.txt, and Content-Signal headers to AI agents — zero dependencies, cache-tested.
+
+== Description ==
+
+Site to Agents prepares any WordPress site for AI assistants and LLM crawlers without external dependencies, frontend JavaScript, or conflicts with Cloudflare and SEO plugins.
+
+= Features =
+
+* **Markdown for Agents**: Responds to `Accept: text/markdown` on canonical URLs (with `Vary: Accept` and `X-Markdown-Tokens`) plus `.md` and `?format=md` fallbacks
+* **Progressive loading**: Supports `?view=outline` and `?section=<slug>` so agents fetch only the sections they need
+* **Pure PHP HTML-to-Markdown**: Converts Gutenberg/Classic content to clean Markdown with safe YAML frontmatter, GFM tables, fenced code, and hidden-element stripping
+* **`/llms.txt` & `/llms-full.txt`**: Dynamic Markdown site guide honoring SEO `noindex` rules and per-post exclusions
+* **`Content-Signal` & Discovery**: Emits `Content-Signal` (`search`, `ai-input`, `ai-train`), RFC 8288 `Link` headers, and `<link rel="alternate" type="text/markdown">` without touching `robots.txt`
+* **Live Preview & Health Check**: Real-time `AI View` and `Site Guide` previews plus a live loopback Health Check in **Settings -> Site to Agents**
+* **Clean footprint**: Zero frontend scripts, single autoloaded option, JSON export/import, `pt_BR` translation, and complete cleanup on uninstall
+
+== Installation ==
+
+1. Upload the `site-to-agents` folder to `/wp-content/plugins/` or install via the plugin ZIP.
+2. Activate the plugin through the **Plugins** menu in WordPress.
+3. Open **Settings -> Site to Agents**, pick a policy preset, and run **Check my site now** to verify cache compatibility.
+
+== Frequently Asked Questions ==
+
+= Does this replace Cloudflare Markdown for Agents? =
+It gives any WordPress site the same `Accept: text/markdown`, `Vary: Accept`, `X-Markdown-Tokens`, and `Content-Signal` protocol directly at the origin—without needing a Cloudflare Pro+ plan—plus `/llms.txt`.
+
+= Will this conflict with Cloudflare or my SEO plugin's robots.txt? =
+No. Site to Agents does not modify `robots.txt`, so it never conflicts with Cloudflare Managed robots.txt, Yoast SEO, Rank Math, or SEOPress.
+
+= What happens with page caches like WP Rocket, LiteSpeed, or Nginx? =
+Site to Agents includes a built-in **Health Check** that simulates both a browser (`Accept: text/html`) and an AI agent (`Accept: text/markdown`) against your live site and flags cache issues immediately.
+
+== Screenshots ==
+
+1. Settings -> Site to Agents with one-click AI policies, plain-language permissions, and live Health Check.
+2. Live AI View preview showing clean Markdown output, YAML frontmatter, token estimate, and Copy action.
+3. Live Site Guide (/llms.txt) preview alongside expanded Advanced & developer settings.
+
+== Changelog ==
+
+= 1.0.0 =
+* Initial public release.

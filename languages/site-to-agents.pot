@@ -1,0 +1,379 @@
+# Copyright (C) 2026 Renan Cordeiro
+# This file is distributed under the GPL-2.0-or-later.
+msgid ""
+msgstr ""
+"Project-Id-Version: Site to Agents 1.0.0\n"
+"Report-Msgid-Bugs-To: https://github.com/HeyRenan/site-to-agents/issues\n"
+"POT-Creation-Date: 2026-12-01 16:40-0300\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Site to Agents"
+msgstr ""
+
+msgid "Settings"
+msgstr ""
+
+msgid "Permission denied."
+msgstr ""
+
+msgid "Active"
+msgstr ""
+
+msgid "Paused"
+msgstr ""
+
+msgid "Serve clean Markdown and /llms.txt so ChatGPT, Claude, and Perplexity read your site accurately."
+msgstr ""
+
+msgid "Check my site"
+msgstr ""
+
+msgid "View AI Site Guide"
+msgstr ""
+
+msgid "Settings restored to defaults."
+msgstr ""
+
+msgid "AI reading cache cleared."
+msgstr ""
+
+msgid "Save changes"
+msgstr ""
+
+msgid "1. Choose your AI policy"
+msgstr ""
+
+msgid "Pick a starting profile in one click. You can customize every setting below."
+msgstr ""
+
+msgid "Search & Answers"
+msgstr ""
+
+msgid "Serve Markdown & /llms.txt for AI search and citations, while signaling no AI training."
+msgstr ""
+
+msgid "Recommended"
+msgstr ""
+
+msgid "Fully Open"
+msgstr ""
+
+msgid "Expose Markdown, /llms.txt, and /llms-full.txt with open search, citation, and training signals."
+msgstr ""
+
+msgid "Markdown Only"
+msgstr ""
+
+msgid "Serve clean Markdown on your URLs without publishing /llms.txt or Content-Signal headers."
+msgstr ""
+
+msgid "2. What AI assistants can read"
+msgstr ""
+
+msgid "Control which parts of your site are shared in a clean, distraction-free format."
+msgstr ""
+
+msgid "Enable Site to Agents"
+msgstr ""
+
+msgid "Turn on AI-ready Markdown pages, site guide, and Content-Signal headers."
+msgstr ""
+
+msgid "Clean reading mode for AI"
+msgstr ""
+
+msgid "Serves a fast, text-first Markdown version without menus, ads, or layout clutter."
+msgstr ""
+
+msgid "Publish an AI Site Guide (/llms.txt)"
+msgstr ""
+
+msgid "Creates a simple table of contents showing AI tools your most important pages."
+msgstr ""
+
+msgid "Automatically hide private and noindex pages"
+msgstr ""
+
+msgid "Respects drafts, password-protected content, and SEO noindex settings."
+msgstr ""
+
+msgid "Short description of your site"
+msgstr ""
+
+msgid "Explain in 1-2 sentences what your site or business does..."
+msgstr ""
+
+msgid "Shown at the top of your AI Site Guide. Leave blank to use your WordPress tagline."
+msgstr ""
+
+msgid "Content types to share"
+msgstr ""
+
+msgid "Posts"
+msgstr ""
+
+msgid "Pages"
+msgstr ""
+
+msgid "3. How AI may use your content"
+msgstr ""
+
+msgid "Set Content-Signal permissions without modifying robots.txt or conflicting with Cloudflare or SEO plugins."
+msgstr ""
+
+msgid "Appear in AI search results"
+msgstr ""
+
+msgid "Let AI search engines index your pages and send visitors back to your site."
+msgstr ""
+
+msgid "Quote in real-time AI answers"
+msgstr ""
+
+msgid "Allow assistants like ChatGPT, Claude, and Perplexity to cite your pages when answering users."
+msgstr ""
+
+msgid "Train future AI models"
+msgstr ""
+
+msgid "Allow AI companies to use your text when training new models."
+msgstr ""
+
+msgid "Advanced & developer settings"
+msgstr ""
+
+msgid "Content negotiation, frontmatter, caching, and JSON backup"
+msgstr ""
+
+msgid "Respond to Accept: text/markdown on canonical URLs (Cloudflare-style)"
+msgstr ""
+
+msgid "Enable .md and ?format=md URL fallbacks"
+msgstr ""
+
+msgid "Include YAML frontmatter metadata block"
+msgstr ""
+
+msgid "Strip CSS-hidden and aria-hidden elements (anti-injection)"
+msgstr ""
+
+msgid "Include approved comments (marked as untrusted UGC)"
+msgstr ""
+
+msgid "Serve full corpus at /llms-full.txt"
+msgstr ""
+
+msgid "Emit Content-Signal HTTP header"
+msgstr ""
+
+msgid "Emit RFC 8288 Link headers and <link rel=\"alternate\" type=\"text/markdown\">"
+msgstr ""
+
+msgid "Max entries in /llms.txt"
+msgstr ""
+
+msgid "Cache TTL (seconds)"
+msgstr ""
+
+msgid "0 disables transient caching. Auto-purges on save."
+msgstr ""
+
+msgid "Settings exported to JSON."
+msgstr ""
+
+msgid "Settings loaded into preview. Click \"Save changes\" to apply."
+msgstr ""
+
+msgid "Invalid Site to Agents JSON file."
+msgstr ""
+
+msgid "Export JSON"
+msgstr ""
+
+msgid "Import JSON"
+msgstr ""
+
+msgid "Clear AI cache"
+msgstr ""
+
+msgid "Restore all Site to Agents settings to defaults?"
+msgstr ""
+
+msgid "Reset to defaults"
+msgstr ""
+
+msgid "Site Health & Previews"
+msgstr ""
+
+msgid "Sample .md"
+msgstr ""
+
+msgid "Preview views"
+msgstr ""
+
+msgid "Health Check"
+msgstr ""
+
+msgid "AI View"
+msgstr ""
+
+msgid "Site Guide"
+msgstr ""
+
+msgid "Checking your live site as an AI assistant..."
+msgstr ""
+
+msgid "Ready for AI agents"
+msgstr ""
+
+msgid "Needs attention"
+msgstr ""
+
+msgid "Allowed"
+msgstr ""
+
+msgid "Blocked"
+msgstr ""
+
+msgid "Enabled"
+msgstr ""
+
+msgid "Off"
+msgstr ""
+
+msgid "Copy"
+msgstr ""
+
+msgid "Copied!"
+msgstr ""
+
+msgid "Current AI summary"
+msgstr ""
+
+msgid "Clean reading mode:"
+msgstr ""
+
+msgid "AI Site Guide (/llms.txt):"
+msgstr ""
+
+msgid "AI search & live answers:"
+msgstr ""
+
+msgid "AI model training:"
+msgstr ""
+
+msgid "Tests your real site the way an AI assistant sees it and warns if a cache plugin is blocking it."
+msgstr ""
+
+msgid "Check my site now"
+msgstr ""
+
+msgid "Click \"Check my site now\" to run a live check on your pages, guide, and cache."
+msgstr ""
+
+msgid "Show quick outline only"
+msgstr ""
+
+msgid "Exclude from Markdown & llms.txt"
+msgstr ""
+
+msgid "View Markdown version"
+msgstr ""
+
+msgid "Human visitors receive HTML"
+msgstr ""
+
+msgid "Ensure the site can perform loopback HTTP requests to itself."
+msgstr ""
+
+msgid "Homepage returned HTTP %d."
+msgstr ""
+
+msgid "Verify your homepage resolves cleanly with HTTP 200."
+msgstr ""
+
+msgid "Cache poisoning detected: Accept: text/html received Markdown."
+msgstr ""
+
+msgid "Your page cache is ignoring Vary: Accept. Disable content negotiation or split cache keys by Accept header in Nginx/Cloudflare/WP Rocket."
+msgstr ""
+
+msgid "HTTP 200 with text/html; no Markdown leak."
+msgstr ""
+
+msgid "Unexpected Content-Type: %s"
+msgstr ""
+
+msgid "Check reverse proxy or CDN Content-Type headers."
+msgstr ""
+
+msgid "Agents receive Markdown (Accept: text/markdown)"
+msgstr ""
+
+msgid "HTTP Accept: text/markdown negotiation is disabled in settings."
+msgstr ""
+
+msgid "Enable Markdown conversion and Accept negotiation to match Cloudflare Markdown for Agents."
+msgstr ""
+
+msgid "Allow loopback requests on this server."
+msgstr ""
+
+msgid "Markdown served, but a proxy or cache stripped %s."
+msgstr ""
+
+msgid "Ensure your CDN or web server preserves Vary: Accept and Content-Signal headers."
+msgstr ""
+
+msgid "HTTP 200 text/markdown with Vary: Accept (~%s tokens)."
+msgstr ""
+
+msgid "Expected text/markdown, got HTTP %1$d (%2$s)."
+msgstr ""
+
+msgid "A static page cache (WP Rocket, LiteSpeed, Nginx FastCGI, Cloudflare APO) served cached HTML before PHP ran. Bypass cache when HTTP_ACCEPT contains text/markdown, or use .md fallback URLs."
+msgstr ""
+
+msgid "Fallback endpoint (?format=md / .md)"
+msgstr ""
+
+msgid "Fallback .md and ?format=md endpoints are disabled."
+msgstr ""
+
+msgid "Enable URL fallbacks so agents that cannot customize Accept headers can still fetch Markdown."
+msgstr ""
+
+msgid "Allow loopback requests to test ?format=md."
+msgstr ""
+
+msgid "HTTP 200 text/markdown served cleanly on fallback URL."
+msgstr ""
+
+msgid "Fallback returned HTTP %1$d (%2$s)."
+msgstr ""
+
+msgid "Check rewrite rules or exclude ?format=md from static page caching."
+msgstr ""
+
+msgid "/llms.txt index availability"
+msgstr ""
+
+msgid "/llms.txt is disabled in settings."
+msgstr ""
+
+msgid "Enable /llms.txt to provide agents with a curated index of your site."
+msgstr ""
+
+msgid "Allow loopback requests to /llms.txt."
+msgstr ""
+
+msgid "HTTP 200 text/markdown served at /llms.txt."
+msgstr ""
+
+msgid "/llms.txt returned HTTP %1$d (%2$s)."
+msgstr ""
+
+msgid "Remove any static /llms.txt file or ensure web server passes /llms.txt through WordPress."
+msgstr ""
