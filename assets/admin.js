@@ -6,16 +6,15 @@
       return;
     }
 
-    const statusPill = document.getElementById('sta_status_pill');
-    const topbarCheckBtn = document.getElementById('sta_topbar_check');
+    const inspectorBadge = document.getElementById('sta_inspector_badge');
     const mdCode = document.getElementById('sta_preview_md_code');
-    const mdTokens = document.getElementById('sta_md_tokens');
     const outlineToggle = document.getElementById('sta_preview_outline_toggle');
     const llmsCode = document.getElementById('sta_preview_llms_code');
-    const llmsStatus = document.getElementById('sta_llms_status');
     const runSelfTestBtn = document.getElementById('sta_run_selftest');
     const selfTestResults = document.getElementById('sta_selftest_results');
-    const summaryBox = document.getElementById('sta_policy_summary');
+
+    let activeTab = 'markdown';
+    let lastHealthBadge = null;
 
     const isChecked = (id) => Boolean(document.getElementById(id)?.checked);
     const setChecked = (key, value) => {
@@ -26,10 +25,7 @@
     };
     const signalValue = (key, fallback = 'no') => {
       const el = document.getElementById(`sta_${key}`);
-      if (!el) {
-        return fallback;
-      }
-      return el.checked ? 'yes' : 'no';
+      return el ? (el.checked ? 'yes' : 'no') : fallback;
     };
     const setSignalValue = (key, value) => {
       const el = document.getElementById(`sta_${key}`);
@@ -63,48 +59,22 @@
       return lines.join('\n');
     }
 
-    function updateSummary() {
-      if (!summaryBox) {
+    function updateBadge(mdTokenLabel) {
+      if (!inspectorBadge) {
         return;
       }
       const enabled = isChecked('sta_enabled');
-      const onLabel = previewRoot.dataset.labelOn || 'Allowed';
-      const offLabel = previewRoot.dataset.labelOff || 'Blocked';
-      const enabledLabel = previewRoot.dataset.labelEnabled || 'Enabled';
-      const disabledLabel = previewRoot.dataset.labelDisabled || 'Off';
+      const offLabel = previewRoot.dataset.labelOff || 'Off';
+      const okLabel = previewRoot.dataset.labelOk || '200 OK';
+      const checksLabel = previewRoot.dataset.labelChecks || '4 checks';
 
-      const signalOn = enabled && isChecked('sta_content_signal_enabled');
-      const states = {
-        reading: {
-          on: enabled && isChecked('sta_markdown_enabled'),
-          text: enabled && isChecked('sta_markdown_enabled') ? enabledLabel : disabledLabel,
-        },
-        guide: {
-          on: enabled && isChecked('sta_llms_txt_enabled'),
-          text: enabled && isChecked('sta_llms_txt_enabled') ? enabledLabel : disabledLabel,
-        },
-        search: {
-          on: signalOn && (signalValue('signal_search', 'yes') === 'yes' || signalValue('signal_ai_input', 'yes') === 'yes'),
-          text: signalOn && (signalValue('signal_search', 'yes') === 'yes' || signalValue('signal_ai_input', 'yes') === 'yes') ? onLabel : offLabel,
-        },
-        training: {
-          on: signalOn && signalValue('signal_ai_train', 'no') === 'yes',
-          text: signalOn && signalValue('signal_ai_train', 'no') === 'yes' ? onLabel : offLabel,
-        },
-      };
-
-      Object.entries(states).forEach(([key, state]) => {
-        const item = summaryBox.querySelector(`[data-summary-item="${key}"]`);
-        if (!item) {
-          return;
-        }
-        item.classList.toggle('is-on', state.on);
-        item.classList.toggle('is-off', !state.on);
-        const valueEl = item.querySelector('[data-summary-value]');
-        if (valueEl) {
-          valueEl.textContent = state.text;
-        }
-      });
+      if (activeTab === 'markdown') {
+        inspectorBadge.textContent = mdTokenLabel;
+      } else if (activeTab === 'llms') {
+        inspectorBadge.textContent = enabled && isChecked('sta_llms_txt_enabled') ? okLabel : offLabel;
+      } else {
+        inspectorBadge.textContent = lastHealthBadge || checksLabel;
+      }
     }
 
     function updatePreview() {
@@ -112,46 +82,41 @@
       const mdEnabled = enabled && isChecked('sta_markdown_enabled');
       const withFm = isChecked('sta_include_frontmatter');
       const isOutline = Boolean(outlineToggle?.checked);
+      const offLabel = previewRoot.dataset.labelOff || 'Off';
 
-      if (statusPill) {
-        statusPill.classList.toggle('is-active', enabled);
-        statusPill.classList.toggle('is-paused', !enabled);
-        statusPill.textContent = enabled
-          ? (statusPill.dataset.labelActive || 'Active')
-          : (statusPill.dataset.labelPaused || 'Paused');
-      }
-
-      if (mdCode && mdTokens) {
+      let mdTokenLabel = offLabel;
+      if (mdCode) {
         if (!mdEnabled) {
           mdCode.textContent = '# Markdown endpoints are currently disabled.';
-          mdTokens.textContent = '0 tokens';
         } else {
           const text = isOutline
             ? (withFm ? previewRoot.dataset.mdOutline : previewRoot.dataset.mdOutlineNofm) || ''
             : (withFm ? previewRoot.dataset.mdFull : previewRoot.dataset.mdNofm) || '';
           mdCode.textContent = text;
           const approx = Math.max(1, Math.ceil(text.length / 4));
-          mdTokens.textContent = `~${approx} tokens`;
+          mdTokenLabel = `~${approx} tokens`;
         }
       }
 
-      if (llmsCode && llmsStatus) {
-        const llmsOn = enabled && isChecked('sta_llms_txt_enabled');
-        llmsStatus.textContent = llmsOn ? '/llms.txt (200 OK)' : 'Off';
+      if (llmsCode) {
         llmsCode.textContent = buildLlmsPreview();
       }
 
-      updateSummary();
+      updateBadge(mdTokenLabel);
     }
 
-    // Tab switching
-    const tabs = document.querySelectorAll('.sta-tab');
+    const tabs = document.querySelectorAll('.sta-seg__btn');
     const panels = document.querySelectorAll('.sta-tab-panel');
     function activateTab(target) {
+      if (!target) {
+        return;
+      }
+      activeTab = target;
       tabs.forEach((t) => t.setAttribute('aria-selected', t.getAttribute('data-tab') === target ? 'true' : 'false'));
       panels.forEach((p) => {
         p.hidden = p.getAttribute('data-panel') !== target;
       });
+      updatePreview();
     }
 
     tabs.forEach((tab) => {
@@ -160,7 +125,12 @@
       });
     });
 
-    // Self-Test AJAX runner
+    function statusTagLabel(status) {
+      if (status === 'pass') return previewRoot.dataset.statusPass || 'OK';
+      if (status === 'fail') return previewRoot.dataset.statusFail || 'Fail';
+      return previewRoot.dataset.statusWarn || 'Warn';
+    }
+
     function renderSelfTest(data) {
       if (!selfTestResults) {
         return;
@@ -168,64 +138,79 @@
       selfTestResults.textContent = '';
 
       const score = Number(data.score || 0);
+      const passed = Number(data.passed || 0);
+      const total = Number(data.total || 0);
       const verdict = score >= 80
         ? (previewRoot.dataset.msgReady || 'Ready for AI agents')
         : (previewRoot.dataset.msgNeedsAttention || 'Needs attention');
 
-      const scoreBar = document.createElement('div');
-      scoreBar.className = 'sta-selftest-score';
-      scoreBar.textContent = `${score}% — ${verdict} (${data.passed}/${data.total})`;
-      selfTestResults.appendChild(scoreBar);
+      lastHealthBadge = `${passed}/${total}`;
+      updatePreview();
 
-      const barTrack = document.createElement('div');
-      barTrack.className = 'sta-selftest-bar';
-      const barFill = document.createElement('div');
-      barFill.className = 'sta-selftest-bar__fill';
-      barFill.style.width = `${Math.max(0, Math.min(100, score))}%`;
-      barTrack.appendChild(barFill);
-      selfTestResults.appendChild(barTrack);
+      const summary = document.createElement('div');
+      summary.className = 'sta-health-summary';
+      const verdictEl = document.createElement('span');
+      verdictEl.textContent = verdict;
+      const scoreEl = document.createElement('span');
+      scoreEl.textContent = `${score}% (${passed}/${total})`;
+      summary.append(verdictEl, scoreEl);
+      selfTestResults.appendChild(summary);
+
+      const list = document.createElement('ul');
+      list.className = 'sta-health-list';
 
       (data.checks || []).forEach((check) => {
-        const item = document.createElement('div');
-        item.className = `sta-check-item sta-check-item--${check.status || 'warn'}`;
+        const status = check.status || 'warn';
+        const row = document.createElement('li');
+        row.className = 'sta-health-row';
 
-        const titleRow = document.createElement('div');
-        titleRow.className = 'sta-check-title';
-        const label = document.createElement('span');
-        label.textContent = check.label || check.id;
-        const badge = document.createElement('span');
-        badge.textContent = String(check.status || 'warn').toUpperCase();
-        titleRow.append(label, badge);
-        item.appendChild(titleRow);
+        const top = document.createElement('div');
+        top.className = 'sta-health-row__top';
+        const title = document.createElement('span');
+        title.className = 'sta-health-row__title';
+        title.textContent = check.label || check.id;
+        const tag = document.createElement('span');
+        tag.className = `sta-status-tag sta-status-tag--${status}`;
+        tag.textContent = statusTagLabel(status);
+        top.append(title, tag);
+        row.appendChild(top);
 
         if (check.detail) {
           const detail = document.createElement('p');
-          detail.className = 'sta-check-detail';
+          detail.className = 'sta-health-row__detail';
           detail.textContent = check.detail;
-          item.appendChild(detail);
+          row.appendChild(detail);
         }
 
         if (check.fix) {
           const fix = document.createElement('p');
-          fix.className = 'sta-check-fix';
+          fix.className = 'sta-health-row__fix';
           fix.textContent = check.fix;
-          item.appendChild(fix);
+          row.appendChild(fix);
         }
 
-        selfTestResults.appendChild(item);
+        list.appendChild(row);
       });
+
+      selfTestResults.appendChild(list);
     }
 
     async function runSelfTest() {
-      if (!selfTestResults || !runSelfTestBtn) {
+      if (!selfTestResults) {
         return;
       }
-      runSelfTestBtn.disabled = true;
-      selfTestResults.innerHTML = '';
-      const loading = document.createElement('p');
-      loading.className = 'sta-selftest-empty';
-      loading.textContent = previewRoot.dataset.msgRunning || 'Checking your live site...';
-      selfTestResults.appendChild(loading);
+      const triggerBtns = document.querySelectorAll('#sta_run_selftest, [data-run-selftest]');
+      triggerBtns.forEach((btn) => {
+        btn.disabled = true;
+      });
+
+      selfTestResults.textContent = '';
+      const loadingBox = document.createElement('div');
+      loadingBox.className = 'sta-health-empty';
+      const loadingText = document.createElement('p');
+      loadingText.textContent = previewRoot.dataset.msgRunning || 'Running loopback checks...';
+      loadingBox.appendChild(loadingText);
+      selfTestResults.appendChild(loadingBox);
 
       try {
         const body = new URLSearchParams({
@@ -244,24 +229,28 @@
         }
         renderSelfTest(json.data);
       } catch (err) {
-        selfTestResults.innerHTML = '';
-        const errBox = document.createElement('div');
-        errBox.className = 'sta-check-item sta-check-item--fail';
-        errBox.textContent = err instanceof Error ? err.message : 'Self-test failed.';
-        selfTestResults.appendChild(errBox);
+        selfTestResults.textContent = '';
+        const errWrap = document.createElement('div');
+        errWrap.className = 'sta-health-empty';
+        const errMsg = document.createElement('p');
+        errMsg.textContent = err instanceof Error ? err.message : 'Self-test failed.';
+        errWrap.appendChild(errMsg);
+        selfTestResults.appendChild(errWrap);
       } finally {
-        runSelfTestBtn.disabled = false;
+        triggerBtns.forEach((btn) => {
+          btn.disabled = false;
+        });
       }
     }
 
     runSelfTestBtn?.addEventListener('click', runSelfTest);
-    topbarCheckBtn?.addEventListener('click', () => {
-      activateTab('selftest');
-      previewRoot.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      runSelfTest();
+    selfTestResults?.addEventListener('click', (event) => {
+      const target = event.target;
+      if (target instanceof Element && target.closest('[data-run-selftest]')) {
+        runSelfTest();
+      }
     });
 
-    // Export / Import JSON
     const transferWrap = form.querySelector('[data-transfer]');
     if (transferWrap) {
       const exportBtn = transferWrap.querySelector('[data-export-json]');
@@ -389,7 +378,7 @@
         }
         const text = source.textContent || '';
         const defaultLabel = previewRoot.dataset.labelCopy || 'Copy';
-        const copiedLabel = previewRoot.dataset.labelCopied || 'Copied!';
+        const copiedLabel = previewRoot.dataset.labelCopied || 'Copied';
         try {
           if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
             await navigator.clipboard.writeText(text);

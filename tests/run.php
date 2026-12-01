@@ -244,11 +244,13 @@ ob_start();
 $adminHtml = (string) ob_get_clean();
 sta_assert(str_contains($adminHtml, 'id="site-to-agents-form"') && str_contains($adminHtml, 'id="sta_run_selftest"'), 'AdminPage renders form and Self-Test UI without errors');
 sta_assert(
-    str_contains($adminHtml, 'data-signal-switch="signal_search"')
-    && str_contains($adminHtml, 'id="sta_policy_summary"')
+    str_contains($adminHtml, 'id="sta_inspector_badge"')
+    && str_contains($adminHtml, 'id="sta-tab-markdown"')
+    && str_contains($adminHtml, 'data-signal-switch="signal_search"')
     && str_contains($adminHtml, 'data-copy-target="sta_preview_md_code"')
+    && !str_contains($adminHtml, 'sta_policy_summary')
     && !str_contains($adminHtml, 'data-bot-category'),
-    'AdminPage renders permission switches, summary, copy buttons, and zero bot clutter'
+    'AdminPage renders clean inspector, permission switches, copy buttons, and zero summary/bot clutter'
 );
 
 echo "OK ({$assertions} assertions passed)\n";
