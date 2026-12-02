@@ -129,6 +129,23 @@ final class DiscoveryHeaders
     }
 
     /**
+     * Build Cache-Control header: public edge caching for dedicated alternate endpoints,
+     * and private no-cache for canonical Accept-negotiated responses to prevent cache poisoning.
+     */
+    public static function buildCacheControlHeader(int $cacheTtl, bool $isPublicCacheable): string
+    {
+        if (!$isPublicCacheable) {
+            return 'private, no-cache';
+        }
+
+        if ($cacheTtl <= 0) {
+            return 'no-cache';
+        }
+
+        return 'public, max-age=' . $cacheTtl;
+    }
+
+    /**
      * @param array<string, mixed> $options
      */
     private function currentAlternateUrl(array $options): string

@@ -183,6 +183,9 @@ final class MarkdownEndpoint
         $canonicalHeader = $isAlternateUrl
             ? DiscoveryHeaders::buildCanonicalLinkHeader($this->resolveCanonicalHtmlUrl($path))
             : '';
+        $ttl = (int) ($options['cache_ttl'] ?? 3600);
+        $isLoggedIn = function_exists('is_user_logged_in') && is_user_logged_in();
+        $cacheControl = DiscoveryHeaders::buildCacheControlHeader($ttl, $isAlternateUrl && !$isLoggedIn);
 
         if ($view === 'outline') {
             $markdown = HtmlToMarkdown::extractOutline($markdown);
@@ -193,6 +196,7 @@ final class MarkdownEndpoint
                 header('Content-Type: text/markdown; charset=utf-8');
                 header('Vary: Accept');
                 header('X-Robots-Tag: noindex', true);
+                header('Cache-Control: no-cache', true);
                 echo "# Section Not Found\n\nRequested section `" . esc_html($section) . "` does not exist on this page.\n";
                 exit;
             }
@@ -207,6 +211,7 @@ final class MarkdownEndpoint
             header('Vary: Accept');
             header('ETag: ' . $etag);
             header('X-Site-To-Agents: 1');
+            header('Cache-Control: ' . $cacheControl, true);
             if ($isAlternateUrl) {
                 header('X-Robots-Tag: noindex', true);
                 if ($canonicalHeader !== '') {
@@ -222,6 +227,7 @@ final class MarkdownEndpoint
         header('X-Markdown-Tokens: ' . $tokens);
         header('X-Site-To-Agents: 1');
         header('ETag: ' . $etag);
+        header('Cache-Control: ' . $cacheControl, true);
         if ($isAlternateUrl) {
             header('X-Robots-Tag: noindex', true);
             if ($canonicalHeader !== '') {

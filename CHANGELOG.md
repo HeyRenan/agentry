@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.0.3] - 2026-12-02
+
+### Added
+- Added `Cache-Control: public, max-age=<ttl>` (or `no-cache` when `cache_ttl = 0`) on dedicated Markdown and `/llms.txt` endpoints for anonymous traffic so CDNs/reverse proxies can offload bot bursts.
+- Added `Cache-Control: private, no-cache` on canonical URLs negotiated via `Accept: text/markdown` to prevent proxy cache poisoning.
+
 ## [1.0.2] - 2026-12-02
 
 ### Fixed

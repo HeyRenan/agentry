@@ -248,12 +248,16 @@ final class LlmsTxt
     private function outputMarkdown(string $content, array $options): never
     {
         $etag = '"' . md5($content) . '"';
+        $ttl = (int) ($options['cache_ttl'] ?? 3600);
+        $isLoggedIn = function_exists('is_user_logged_in') && is_user_logged_in();
+        $cacheControl = DiscoveryHeaders::buildCacheControlHeader($ttl, !$isLoggedIn);
 
         if (Options::etagMatches($etag, Options::serverString('HTTP_IF_NONE_MATCH', ''))) {
             status_header(304);
             header('ETag: ' . $etag);
             header('X-Site-To-Agents: 1');
             header('X-Robots-Tag: noindex', true);
+            header('Cache-Control: ' . $cacheControl, true);
             exit;
         }
 
@@ -264,6 +268,7 @@ final class LlmsTxt
         header('X-Site-To-Agents: 1');
         header('ETag: ' . $etag);
         header('X-Robots-Tag: noindex', true);
+        header('Cache-Control: ' . $cacheControl, true);
 
         $signal = DiscoveryHeaders::buildContentSignalHeader($options);
         if ($signal !== '') {

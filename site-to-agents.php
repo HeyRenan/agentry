@@ -3,7 +3,7 @@
  * Plugin Name:       Site to Agents
  * Plugin URI:        https://github.com/HeyRenan/site-to-agents
  * Description:       Serve clean Markdown (Accept: text/markdown, .md), /llms.txt, and Content-Signal headers to AI agents — zero dependencies, cache-tested.
- * Version:           1.0.2
+ * Version:           1.0.3
  * Requires at least: 6.7
  * Requires PHP:      8.1
  * Author:            Renan Cordeiro
@@ -20,7 +20,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('SITE_TO_AGENTS_VERSION', '1.0.2');
+define('SITE_TO_AGENTS_VERSION', '1.0.3');
 define('SITE_TO_AGENTS_FILE', __FILE__);
 define('SITE_TO_AGENTS_DIR', plugin_dir_path(__FILE__));
 define('SITE_TO_AGENTS_URL', plugin_dir_url(__FILE__));

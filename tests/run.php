@@ -253,6 +253,10 @@ sta_assert(
     'buildCanonicalLinkHeader formats RFC 8288 canonical header'
 );
 sta_assert(DiscoveryHeaders::buildCanonicalLinkHeader('   ') === '', 'buildCanonicalLinkHeader returns empty for blank URL');
+sta_assert(DiscoveryHeaders::buildCacheControlHeader(3600, true) === 'public, max-age=3600', 'buildCacheControlHeader enables public edge caching when cacheable and TTL > 0');
+sta_assert(DiscoveryHeaders::buildCacheControlHeader(0, true) === 'no-cache', 'buildCacheControlHeader returns no-cache when TTL is 0');
+sta_assert(DiscoveryHeaders::buildCacheControlHeader(3600, false) === 'private, no-cache', 'buildCacheControlHeader returns private, no-cache for non-public responses');
+sta_assert(DiscoveryHeaders::buildCacheControlHeader(0, false) === 'private, no-cache', 'buildCacheControlHeader returns private, no-cache when TTL is 0 and non-public');
 sta_assert(MarkdownEndpoint::isAlternateUrlRequest(false, '/post/', []) === false, 'canonical Accept negotiation is not marked as alternate URL');
 sta_assert(MarkdownEndpoint::isAlternateUrlRequest(true, '/post/', []) === true, 'suffixMatched marks request as alternate URL');
 sta_assert(MarkdownEndpoint::isAlternateUrlRequest(false, '/post.md', []) === true, '.md path marks request as alternate URL');

@@ -4,7 +4,7 @@ Tags: ai agents, markdown, llms.txt, content-signal, llm
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 1.0.2
+Stable tag: 1.0.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -48,6 +48,9 @@ Site to Agents includes a built-in **Health Check** that simulates both a browse
 3. Health Check tab verifying HTML, Accept: text/markdown negotiation, fallback URLs, and /llms.txt via live loopback HTTP.
 
 == Changelog ==
+
+= 1.0.3 =
+* Added `Cache-Control: public, max-age=<ttl>` headers to dedicated Markdown and `/llms.txt` endpoints for edge/proxy caching and `Cache-Control: private, no-cache` to canonical `Accept: text/markdown` responses to prevent proxy cache poisoning.
 
 = 1.0.2 =
 * Added `X-Robots-Tag: noindex` and `Link` `rel="canonical"` headers to alternate Markdown URLs (`.md`, `?format=md`, `?view=outline`, `?section=...`) and `X-Robots-Tag: noindex` to `/llms.txt` and `/llms-full.txt` to prevent search engine indexing of raw Markdown without affecting canonical `Accept: text/markdown` responses.
