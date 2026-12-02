@@ -1,0 +1,120 @@
+.sta-editor-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 7px 9px;
+  margin-bottom: 12px;
+  border-radius: 6px;
+  background: #fafafa;
+  border: 1px solid #e4e4e7;
+  font-size: 11.5px;
+  line-height: 1.3;
+  color: #09090b;
+}
+
+.sta-editor-status__state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.sta-editor-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: #a1a1aa;
+}
+
+.sta-editor-dot.is-active {
+  background: #16a34a;
+}
+
+.sta-editor-dot.is-warn {
+  background: #d97706;
+}
+
+.sta-editor-tokens {
+  font-size: 11px;
+  font-weight: 500;
+  color: #52525b;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.sta-editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #f0f0f2;
+}
+
+.sta-editor-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid #d4d4d8;
+  background: #ffffff;
+  color: #09090b;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.sta-editor-btn:hover,
+.sta-editor-btn:focus-visible {
+  background: #f4f4f5;
+  border-color: #a1a1aa;
+  color: #09090b;
+}
+
+.sta-editor-btn.is-copied {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+  color: #15803d;
+}
+
+.sta-editor-panel .components-panel__icon {
+  margin-left: 8px;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Classic Editor fallback */
+.sta-meta-box {
+  padding-top: 4px;
+}
+
+.sta-meta-toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: #09090b;
+}
+
+.sta-meta-toggle input {
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.sta-meta-toggle__help {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  font-weight: 400;
+  color: #71717a;
+}

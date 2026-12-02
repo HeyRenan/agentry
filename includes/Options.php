@@ -206,6 +206,18 @@ final class Options
             return true;
         }
 
+        return self::hasSeoNoindex($postId);
+    }
+
+    /**
+     * Check whether major SEO plugins mark a post as noindex.
+     */
+    public static function hasSeoNoindex(int $postId): bool
+    {
+        if ($postId <= 0 || !function_exists('get_post_meta')) {
+            return false;
+        }
+
         if ((string) get_post_meta($postId, '_yoast_wpseo_meta-robots-noindex', true) === '1') {
             return true;
         }
@@ -223,11 +235,8 @@ final class Options
         }
 
         $aioseo = get_post_meta($postId, '_aioseo_robots_noindex', true);
-        if ($aioseo === '1' || $aioseo === 1 || $aioseo === true) {
-            return true;
-        }
 
-        return false;
+        return $aioseo === '1' || $aioseo === 1 || $aioseo === true;
     }
 
     /**

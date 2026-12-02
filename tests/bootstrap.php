@@ -377,6 +377,16 @@ function submit_button(string $text = 'Save Changes', string $type = 'primary', 
     echo '<button type="submit">' . esc_html($text) . '</button>';
 }
 
+function post_type_supports(string $postType, string $feature): bool
+{
+    return true;
+}
+
+function register_post_meta(string $postType, string $metaKey, array $args): bool
+{
+    return true;
+}
+
 function wp_nonce_field(string|int $action = -1, string $name = '_wpnonce', bool $referer = true, bool $display = true): string
 {
     $field = '<input type="hidden" name="' . esc_attr($name) . '" value="testnonce">';

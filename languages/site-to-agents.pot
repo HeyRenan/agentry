@@ -440,3 +440,36 @@ msgstr ""
 
 msgid "Simulated HTTP headers for an AI agent request."
 msgstr ""
+
+msgid "Exposed as Markdown"
+msgstr ""
+
+msgid "Excluded by post"
+msgstr ""
+
+msgid "Not published"
+msgstr ""
+
+msgid "Excluded (SEO noindex)"
+msgstr ""
+
+msgid "Excluded (password)"
+msgstr ""
+
+msgid "Markdown disabled"
+msgstr ""
+
+msgid "Exclude from Markdown & /llms.txt"
+msgstr ""
+
+msgid "Hide this entry from AI endpoints and the site index."
+msgstr ""
+
+msgid "View Markdown"
+msgstr ""
+
+msgid "Copy .md URL"
+msgstr ""
+
+msgid "tokens"
+msgstr ""

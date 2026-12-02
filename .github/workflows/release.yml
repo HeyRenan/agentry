@@ -31,6 +31,7 @@ jobs:
         run: |
           find . -name '*.php' -print0 | xargs -0 -n1 php -l
           node --check assets/admin.js
+          node --check assets/editor.js
           php tests/run.php
 
       - name: Verify tag matches plugin version

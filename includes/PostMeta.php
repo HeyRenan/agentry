@@ -15,10 +15,127 @@ final class PostMeta
 
     public function register(): void
     {
+        add_action('init', [$this, 'registerPostMeta']);
+        add_action('enqueue_block_editor_assets', [$this, 'enqueueBlockEditorAssets']);
+        add_action('admin_enqueue_scripts', [$this, 'enqueueClassicMetaStyles']);
         add_action('add_meta_boxes', [$this, 'addMetaBox']);
         add_action('save_post', [$this, 'saveMetaBox']);
+        add_action('added_post_meta', [$this, 'onMetaChanged'], 10, 4);
+        add_action('updated_post_meta', [$this, 'onMetaChanged'], 10, 4);
+        add_action('deleted_post_meta', [$this, 'onMetaChanged'], 10, 4);
         add_filter('post_row_actions', [$this, 'addRowAction'], 10, 2);
         add_filter('page_row_actions', [$this, 'addRowAction'], 10, 2);
+    }
+
+    public function registerPostMeta(): void
+    {
+        if (!function_exists('register_post_meta')) {
+            return;
+        }
+
+        $options = Options::get();
+        $postTypes = is_array($options['post_types'] ?? null) ? $options['post_types'] : ['post', 'page'];
+
+        foreach ($postTypes as $postType) {
+            register_post_meta($postType, '_sta_exclude', [
+                'type'              => 'string',
+                'single'            => true,
+                'default'           => '',
+                'show_in_rest'      => true,
+                'sanitize_callback' => [self::class, 'sanitizeExcludeMeta'],
+                'auth_callback'     => static fn (bool $allowed, string $metaKey, int $postId): bool => current_user_can('edit_post', $postId),
+            ]);
+        }
+    }
+
+    public static function sanitizeExcludeMeta(mixed $value): string
+    {
+        return ($value === '1' || $value === 1 || $value === true) ? '1' : '';
+    }
+
+    public function onMetaChanged(mixed $metaId, int $objectId, string $metaKey, mixed $metaValue): void
+    {
+        if ($metaKey === '_sta_exclude') {
+            Options::invalidatePostCache($objectId);
+        }
+    }
+
+    public function enqueueBlockEditorAssets(): void
+    {
+        $options = Options::get();
+        if (empty($options['enabled'])) {
+            return;
+        }
+
+        $screen = function_exists('get_current_screen') ? get_current_screen() : null;
+        $allowedTypes = is_array($options['post_types'] ?? null) ? $options['post_types'] : ['post', 'page'];
+        if (
+            !$screen instanceof \WP_Screen
+            || !$screen->is_block_editor()
+            || !in_array($screen->post_type, $allowedTypes, true)
+            || !post_type_supports($screen->post_type, 'custom-fields')
+        ) {
+            return;
+        }
+
+        $this->enqueueEditorCss();
+
+        $jsPath = SITE_TO_AGENTS_DIR . 'assets/editor.js';
+        $jsVer = SITE_TO_AGENTS_VERSION . '.' . (file_exists($jsPath) ? (string) filemtime($jsPath) : '0');
+
+        wp_enqueue_script(
+            'site-to-agents-editor',
+            SITE_TO_AGENTS_URL . 'assets/editor.js',
+            ['wp-plugins', 'wp-editor', 'wp-element', 'wp-components', 'wp-data', 'wp-i18n'],
+            $jsVer,
+            true
+        );
+
+        $post = $this->currentEditingPost();
+        $seoNoindex = false;
+        $mdUrl = '';
+        $tokens = 0;
+
+        if ($post instanceof \WP_Post) {
+            $seoNoindex = !empty($options['respect_noindex']) && Options::hasSeoNoindex((int) $post->ID);
+            $mdUrl = $this->markdownUrlForPost($post, $options);
+            $md = MarkdownEndpoint::renderPostMarkdown($post, $options);
+            $tokens = $md !== '' ? HtmlToMarkdown::estimateTokens($md) : 0;
+        }
+
+        $config = [
+            'markdownEnabled' => !empty($options['markdown_enabled']),
+            'suffixEnabled'   => !empty($options['suffix_enabled']),
+            'seoNoindex'      => $seoNoindex,
+            'mdUrl'           => $mdUrl,
+            'tokens'          => $tokens,
+            'labels'          => $this->editorLabels(),
+        ];
+
+        wp_add_inline_script(
+            'site-to-agents-editor',
+            'window.siteToAgentsEditor = ' . wp_json_encode($config) . ';',
+            'before'
+        );
+    }
+
+    public function enqueueClassicMetaStyles(string $hook): void
+    {
+        if ($hook !== 'post.php' && $hook !== 'post-new.php') {
+            return;
+        }
+
+        $options = Options::get();
+        if (empty($options['enabled'])) {
+            return;
+        }
+
+        $screen = function_exists('get_current_screen') ? get_current_screen() : null;
+        if ($screen instanceof \WP_Screen && $screen->is_block_editor() && post_type_supports($screen->post_type, 'custom-fields')) {
+            return;
+        }
+
+        $this->enqueueEditorCss();
     }
 
     /**
@@ -45,14 +162,10 @@ final class PostMeta
             return $actions;
         }
 
-        $permalink = get_permalink($post);
-        if (!is_string($permalink) || $permalink === '') {
+        $mdUrl = $this->markdownUrlForPost($post, $options);
+        if ($mdUrl === '') {
             return $actions;
         }
-
-        $mdUrl = !empty($options['suffix_enabled'])
-            ? MarkdownEndpoint::markdownUrlFor($permalink)
-            : add_query_arg('format', 'md', $permalink);
 
         $actions['site_to_agents_md'] = sprintf(
             '<a href="%s" target="_blank" rel="noopener noreferrer">%s</a>',
@@ -72,13 +185,15 @@ final class PostMeta
 
         $postTypes = is_array($options['post_types'] ?? null) ? $options['post_types'] : ['post', 'page'];
         foreach ($postTypes as $postType) {
+            $supportsCustomFields = function_exists('post_type_supports') && post_type_supports($postType, 'custom-fields');
             add_meta_box(
                 'site-to-agents-meta',
                 __('Site to Agents', 'site-to-agents'),
                 [$this, 'renderMetaBox'],
                 $postType,
                 'side',
-                'default'
+                'default',
+                ['__back_compat_meta_box' => $supportsCustomFields]
             );
         }
     }
@@ -88,29 +203,53 @@ final class PostMeta
         wp_nonce_field(self::NONCE_ACTION, self::NONCE_NAME);
         $excluded = get_post_meta((int) $post->ID, '_sta_exclude', true) === '1';
         $options = Options::get();
-        ?>
-        <p>
-            <label>
-                <input type="checkbox" name="sta_exclude" value="1" <?php checked($excluded, true); ?>>
-                <?php esc_html_e('Exclude from Markdown & llms.txt', 'site-to-agents'); ?>
-            </label>
-        </p>
-        <?php
-        if ($post->post_status === 'publish' && !$excluded && !empty($options['markdown_enabled'])) {
-            $permalink = get_permalink($post);
-            if (is_string($permalink) && $permalink !== '') {
-                $mdUrl = !empty($options['suffix_enabled'])
-                    ? MarkdownEndpoint::markdownUrlFor($permalink)
-                    : add_query_arg('format', 'md', $permalink);
-                ?>
-                <p>
-                    <a href="<?php echo esc_url($mdUrl); ?>" target="_blank" rel="noopener noreferrer">
-                        <?php esc_html_e('View Markdown version', 'site-to-agents'); ?> &#8599;
-                    </a>
-                </p>
-                <?php
-            }
+        $labels = $this->editorLabels();
+        $seoNoindex = !empty($options['respect_noindex']) && Options::hasSeoNoindex((int) $post->ID);
+
+        $statusTone = 'muted';
+        $statusText = $labels['statusDraft'];
+        if ($excluded) {
+            $statusText = $labels['statusExcluded'];
+        } elseif ($post->post_password !== '') {
+            $statusTone = 'warn';
+            $statusText = $labels['statusProtected'];
+        } elseif ($seoNoindex) {
+            $statusTone = 'warn';
+            $statusText = $labels['statusNoindex'];
+        } elseif ($post->post_status === 'publish' && !empty($options['markdown_enabled'])) {
+            $statusTone = 'active';
+            $statusText = $labels['statusExposed'];
         }
+
+        $mdUrl = ($post->post_status === 'publish' && !$excluded && $post->post_password === '' && !$seoNoindex && !empty($options['markdown_enabled']))
+            ? $this->markdownUrlForPost($post, $options)
+            : '';
+        ?>
+        <div class="sta-meta-box">
+            <div class="sta-editor-status">
+                <span class="sta-editor-status__state">
+                    <span class="sta-editor-dot is-<?php echo esc_attr($statusTone); ?>" aria-hidden="true"></span>
+                    <span><?php echo esc_html($statusText); ?></span>
+                </span>
+            </div>
+
+            <label class="sta-meta-toggle">
+                <input type="checkbox" name="sta_exclude" value="1" <?php checked($excluded, true); ?>>
+                <span>
+                    <strong><?php echo esc_html($labels['toggleLabel']); ?></strong>
+                    <span class="sta-meta-toggle__help"><?php echo esc_html($labels['toggleHelp']); ?></span>
+                </span>
+            </label>
+
+            <?php if ($mdUrl !== '') : ?>
+                <div class="sta-editor-actions">
+                    <a class="sta-editor-btn" href="<?php echo esc_url($mdUrl); ?>" target="_blank" rel="noopener noreferrer">
+                        <?php echo esc_html($labels['viewMarkdown']); ?>
+                    </a>
+                </div>
+            <?php endif; ?>
+        </div>
+        <?php
     }
 
     public function saveMetaBox(int $postId): void
@@ -147,5 +286,67 @@ final class PostMeta
         if ($newExcluded !== $prevExcluded) {
             Options::invalidatePostCache($postId);
         }
+    }
+
+    private function enqueueEditorCss(): void
+    {
+        $cssPath = SITE_TO_AGENTS_DIR . 'assets/editor.css';
+        $cssVer = SITE_TO_AGENTS_VERSION . '.' . (file_exists($cssPath) ? (string) filemtime($cssPath) : '0');
+
+        wp_enqueue_style('site-to-agents-editor', SITE_TO_AGENTS_URL . 'assets/editor.css', [], $cssVer);
+    }
+
+    private function currentEditingPost(): ?\WP_Post
+    {
+        global $post;
+        if ($post instanceof \WP_Post) {
+            return $post;
+        }
+
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Reading current post ID in WP post editor screen.
+        $postId = isset($_GET['post']) ? absint(wp_unslash($_GET['post'])) : 0;
+        if ($postId > 0 && function_exists('get_post')) {
+            $loaded = get_post($postId);
+            return $loaded instanceof \WP_Post ? $loaded : null;
+        }
+
+        return null;
+    }
+
+    /**
+     * @param array<string, mixed> $options
+     */
+    private function markdownUrlForPost(\WP_Post $post, array $options): string
+    {
+        $permalink = get_permalink($post);
+        if (!is_string($permalink) || $permalink === '') {
+            return '';
+        }
+
+        return !empty($options['suffix_enabled'])
+            ? MarkdownEndpoint::markdownUrlFor($permalink)
+            : add_query_arg('format', 'md', $permalink);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function editorLabels(): array
+    {
+        return [
+            'panelTitle'      => __('Site to Agents', 'site-to-agents'),
+            'statusExposed'   => __('Exposed as Markdown', 'site-to-agents'),
+            'statusExcluded'  => __('Excluded by post', 'site-to-agents'),
+            'statusDraft'     => __('Not published', 'site-to-agents'),
+            'statusNoindex'   => __('Excluded (SEO noindex)', 'site-to-agents'),
+            'statusProtected' => __('Excluded (password)', 'site-to-agents'),
+            'statusDisabled'  => __('Markdown disabled', 'site-to-agents'),
+            'toggleLabel'     => __('Exclude from Markdown & /llms.txt', 'site-to-agents'),
+            'toggleHelp'      => __('Hide this entry from AI endpoints and the site index.', 'site-to-agents'),
+            'viewMarkdown'    => __('View Markdown', 'site-to-agents'),
+            'copyUrl'         => __('Copy .md URL', 'site-to-agents'),
+            'copied'          => __('Copied', 'site-to-agents'),
+            'tokensSuffix'    => __('tokens', 'site-to-agents'),
+        ];
     }
 }

@@ -257,6 +257,28 @@ sta_assert(!isset($postMeta->addRowAction([], $protectedPost)['site_to_agents_md
 $excludedPost = new WP_Post(['ID' => 10, 'post_title' => 'Excluded', 'post_status' => 'publish', 'post_type' => 'post']);
 sta_assert(!isset($postMeta->addRowAction([], $excludedPost)['site_to_agents_md']), 'PostMeta::addRowAction skips noindex/excluded posts');
 
+sta_assert(PostMeta::sanitizeExcludeMeta('1') === '1', 'sanitizeExcludeMeta accepts 1');
+sta_assert(PostMeta::sanitizeExcludeMeta(true) === '1', 'sanitizeExcludeMeta accepts true');
+sta_assert(PostMeta::sanitizeExcludeMeta('0') === '' && PostMeta::sanitizeExcludeMeta('') === '', 'sanitizeExcludeMeta clears non-truthy values');
+
+$keyPost42 = Options::postCacheKey(42);
+set_transient($keyPost42, 'cached-42');
+$postMeta->onMetaChanged(1, 42, '_unrelated_key', 'x');
+sta_assert(get_transient($keyPost42) === 'cached-42', 'onMetaChanged ignores unrelated meta keys');
+$postMeta->onMetaChanged(1, 42, '_sta_exclude', '1');
+sta_assert(get_transient($keyPost42) === false, 'onMetaChanged invalidates post cache for _sta_exclude');
+
+ob_start();
+$postMeta->renderMetaBox($post);
+$metaBoxHtml = (string) ob_get_clean();
+sta_assert(
+    str_contains($metaBoxHtml, 'class="sta-meta-box"')
+    && str_contains($metaBoxHtml, 'class="sta-editor-status"')
+    && str_contains($metaBoxHtml, 'name="sta_exclude"')
+    && str_contains($metaBoxHtml, 'agent-guide.md'),
+    'PostMeta::renderMetaBox renders styled Classic Editor fallback'
+);
+
 // 7. SelfTest evaluation logic (4 checks)
 $passingProbes = [
     'human_html'           => ['code' => 200, 'headers' => ['content-type' => 'text/html; charset=UTF-8'], 'body' => '<html></html>'],
