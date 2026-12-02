@@ -13,12 +13,12 @@ No Composer runtime dependencies, no jQuery, single autoloaded option, no upsell
 
 ## Features
 
-- **Markdown for Agents (`Accept: text/markdown`)**: serves clean Markdown on canonical URLs with `Content-Type: text/markdown; charset=utf-8`, `Vary: Accept`, `X-Markdown-Tokens`, and `ETag`, plus `.md` and `?format=md` fallbacks.
+- **Markdown for Agents (`Accept: text/markdown`)**: serves clean Markdown on canonical URLs with `Content-Type: text/markdown; charset=utf-8`, `Vary: Accept`, `X-Markdown-Tokens`, and `ETag` / `304 Not Modified`, plus `.md` and `?format=md` fallbacks.
 - **Progressive views**: supports `?view=outline` (summary + heading map) and `?section=<slug>` for targeted LLM context loading.
 - **Safe HTML-to-Markdown conversion**: pure PHP `DOMDocument` converter with safe YAML frontmatter, GFM tables, fenced code blocks, nested lists, hidden-element stripping, and opt-in fenced reader comments.
 - **`/llms.txt` & `/llms-full.txt`**: structured Markdown site guide grouped by public post type, honoring password protection, per-post exclusion, and Yoast/Rank Math/SEOPress/AIOSEO `noindex`.
 - **`Content-Signal` & Discovery**: declares `ai-train`, `search`, and `ai-input` preferences via HTTP headers without touching `robots.txt` (zero conflict with Cloudflare or SEO plugins), plus `<link rel="alternate" type="text/markdown">` and RFC 8288 `Link` headers.
-- **Live Preview & Health Check**: non-technical WordPress settings UI with one-click presets, live `AI View` & `Site Guide` previews with Copy buttons, and a live loopback Health Check that catches page-cache poisoning.
+- **Live Preview & Health Check**: clean WordPress-native settings UI with live Markdown & `/llms.txt` previews, page switcher, token-savings badge, Copy buttons, and a live loopback Health Check that catches page-cache poisoning.
 - **Portable JSON Export & Import**: transfer settings across sites cleanly.
 
 ## Installation

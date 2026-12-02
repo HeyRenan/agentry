@@ -21,14 +21,14 @@ Site to Agents prepares any WordPress site for AI assistants and LLM crawlers wi
 * **Pure PHP HTML-to-Markdown**: Converts Gutenberg/Classic content to clean Markdown with safe YAML frontmatter, GFM tables, fenced code, and hidden-element stripping
 * **`/llms.txt` & `/llms-full.txt`**: Dynamic Markdown site guide honoring SEO `noindex` rules and per-post exclusions
 * **`Content-Signal` & Discovery**: Emits `Content-Signal` (`search`, `ai-input`, `ai-train`), RFC 8288 `Link` headers, and `<link rel="alternate" type="text/markdown">` without touching `robots.txt`
-* **Live Preview & Health Check**: Real-time `AI View` and `Site Guide` previews plus a live loopback Health Check in **Settings -> Site to Agents**
+* **Live Preview & Health Check**: Real-time `Markdown` and `/llms.txt` previews (including page switcher and token-savings badge) plus a live loopback Health Check in **Settings -> Site to Agents**
 * **Clean footprint**: Zero frontend scripts, single autoloaded option, JSON export/import, `pt_BR` translation, and complete cleanup on uninstall
 
 == Installation ==
 
 1. Upload the `site-to-agents` folder to `/wp-content/plugins/` or install via the plugin ZIP.
 2. Activate the plugin through the **Plugins** menu in WordPress.
-3. Open **Settings -> Site to Agents**, pick a policy preset, and run **Check my site now** to verify cache compatibility.
+3. Open **Settings -> Site to Agents**, review your Markdown & /llms.txt toggles, and open the **Health** tab to run **Run check** and verify cache compatibility.
 
 == Frequently Asked Questions ==
 
@@ -43,9 +43,9 @@ Site to Agents includes a built-in **Health Check** that simulates both a browse
 
 == Screenshots ==
 
-1. Settings -> Site to Agents with clean Markdown & /llms.txt controls and live Health Check.
-2. Live AI View preview showing clean Markdown output, YAML frontmatter, token estimate, and Copy action.
-3. Live Site Guide (/llms.txt) preview alongside expanded Advanced & developer settings.
+1. Settings -> Site to Agents with Markdown & /llms.txt controls and live Markdown preview (page switcher and token-savings badge).
+2. Live /llms.txt preview alongside expanded Advanced settings (Content-Signal, endpoints, and cache).
+3. Live loopback Health Check verifying HTML, Accept: text/markdown, fallback URLs, and /llms.txt.
 
 == Changelog ==
 
