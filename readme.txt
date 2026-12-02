@@ -4,7 +4,7 @@ Tags: ai agents, markdown, llms.txt, content-signal, llm
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -48,6 +48,12 @@ Site to Agents includes a built-in **Health Check** that simulates both a browse
 3. Health Check tab verifying HTML, Accept: text/markdown negotiation, fallback URLs, and /llms.txt via live loopback HTTP.
 
 == Changelog ==
+
+= 1.0.1 =
+* Replaced legacy post meta box with a native Block Editor (Gutenberg) sidebar panel with live Markdown status, token count, exclusion toggle, and `.md` URL actions (keeping Classic Editor fallback).
+* Redesigned plugin brand identity and 3-tab admin UI with asset cache-busting.
+* Fixed clipboard copy fallback on non-HTTPS (HTTP) origins in both Block Editor and Admin previews.
+* Fixed REST auth callback for `_sta_exclude` on unsaved posts, URL-encoded/accented `.md` slugs, `suffix_enabled` discovery guards, `SelfTest` / `LlmsTxt` exclusion handling, and `post_types` JSON export/import.
 
 = 1.0.0 =
 * Initial public release.

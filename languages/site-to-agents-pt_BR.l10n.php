@@ -2,7 +2,7 @@
 
 return [
     'translation-revision-date' => '2026-12-01 17:38-0300',
-    'generator'                 => 'Site to Agents 1.0.0',
+    'generator'                 => 'Site to Agents 1.0.1',
     'plural-forms'              => 'nplurals=2; plural=(n > 1);',
     'language'                  => 'pt_BR',
     'messages'                  => [

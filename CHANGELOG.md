@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.0.1] - 2026-12-02
+
+### Added
+- Native Block Editor (`PluginDocumentSettingPanel`) sidebar panel with live Markdown exposure status, server-matched token count, REST-backed exclusion toggle, and `.md` URL actions, with Classic Editor fallback.
+- Redesigned brand identity and 3-tab admin settings UI with filemtime asset cache-busting.
+
+### Fixed
+- Clipboard copy fallback (`textarea` + `document.execCommand('copy')`) for non-HTTPS origins in both Block Editor and Admin preview.
+- REST `auth_callback` for `_sta_exclude` on newly created posts (`postId <= 0`).
+- `suffix_enabled` guards across discovery headers, editor panel, endpoint links, and admin preview.
+- URL-decoded (`rawurldecode`) `.md` suffix matching for accented/percent-encoded slugs.
+- `SelfTest` exclusion/noindex filtering, `LlmsTxt` over-fetch buffer for excluded posts, and `post_types` inclusion in JSON export/import.
+
 ## [1.0.0] - 2026-12-01
 
 ### Added
