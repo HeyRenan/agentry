@@ -2,7 +2,7 @@
 
 return [
     'translation-revision-date' => '2026-12-01 17:38-0300',
-    'generator'                 => 'Site to Agents 1.0.3',
+    'generator'                 => 'Site to Agents 1.0.4',
     'plural-forms'              => 'nplurals=2; plural=(n > 1);',
     'language'                  => 'pt_BR',
     'messages'                  => [
@@ -161,5 +161,7 @@ return [
         'View Markdown'                                                                  => 'Ver Markdown',
         'Copy .md URL'                                                                   => 'Copiar URL .md',
         'tokens'                                                                         => 'tokens',
+        '/llms.txt is served by another plugin or a static file instead of Site to Agents.' => '/llms.txt está sendo servido por outro plugin ou arquivo estático em vez do Site to Agents.',
+        'Disable /llms.txt in Site to Agents to keep the existing file (e.g., Yoast SEO), or remove the static /llms.txt file and disable the other plugin feature.' => 'Desative /llms.txt no Site to Agents para manter o arquivo atual (ex.: Yoast SEO), ou remova o arquivo estático /llms.txt e desative o recurso no outro plugin.',
     ],
 ];

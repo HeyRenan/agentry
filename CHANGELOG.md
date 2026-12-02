@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.0.4] - 2026-12-02
+
+### Added
+- Added a Health Check warning when `/llms.txt` returns HTTP 200 without `X-Site-To-Agents: 1`, flagging when a static root file or another plugin (e.g., Yoast SEO) is serving `/llms.txt` instead of Site to Agents.
+
 ## [1.0.3] - 2026-12-02
 
 ### Added

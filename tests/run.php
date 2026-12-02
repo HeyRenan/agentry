@@ -307,7 +307,7 @@ $passingProbes = [
     'human_html'           => ['code' => 200, 'headers' => ['content-type' => 'text/html; charset=UTF-8'], 'body' => '<html></html>'],
     'markdown_negotiation' => ['code' => 200, 'headers' => ['content-type' => 'text/markdown; charset=utf-8', 'vary' => 'Accept', 'x-markdown-tokens' => '120', 'content-signal' => 'ai-train=no, search=yes, ai-input=yes'], 'body' => "---\ntitle: \"Hi\"\n---"],
     'markdown_suffix'      => ['code' => 200, 'headers' => ['content-type' => 'text/markdown; charset=utf-8'], 'body' => '# Hi'],
-    'llms_txt'             => ['code' => 200, 'headers' => ['content-type' => 'text/markdown; charset=utf-8'], 'body' => '# Test Site'],
+    'llms_txt'             => ['code' => 200, 'headers' => ['content-type' => 'text/markdown; charset=utf-8', 'x-site-to-agents' => '1'], 'body' => '# Test Site'],
 ];
 $passEval = SelfTest::evaluateChecks($passingProbes, $defaults);
 sta_assert($passEval['score'] === 100 && $passEval['passed'] === 4 && $passEval['total'] === 4, 'SelfTest scores 100% when all 4 probes pass');
@@ -323,6 +323,16 @@ $strippedSignalProbes = $passingProbes;
 unset($strippedSignalProbes['markdown_negotiation']['headers']['content-signal']);
 $warnEval = SelfTest::evaluateChecks($strippedSignalProbes, $defaults);
 sta_assert($warnEval['checks'][1]['status'] === 'warn' && str_contains($warnEval['checks'][1]['detail'], 'Content-Signal'), 'SelfTest warns when proxy strips Content-Signal');
+
+$foreignLlmsProbes = $passingProbes;
+$foreignLlmsProbes['llms_txt'] = ['code' => 200, 'headers' => ['content-type' => 'text/plain; charset=utf-8'], 'body' => '# Yoast llms.txt'];
+$foreignLlmsEval = SelfTest::evaluateChecks($foreignLlmsProbes, $defaults);
+sta_assert(
+    $foreignLlmsEval['checks'][3]['status'] === 'warn'
+    && str_contains($foreignLlmsEval['checks'][3]['detail'], 'another plugin')
+    && str_contains($foreignLlmsEval['checks'][3]['fix'], 'Yoast SEO'),
+    'SelfTest warns when /llms.txt is served by another plugin or static file'
+);
 
 // 8. AdminPage rendering sanity check
 $secondPost = new WP_Post([

@@ -441,7 +441,7 @@
 
         const payload = {
           plugin: 'site-to-agents',
-          version: transferWrap.getAttribute('data-version') || '1.0.3',
+          version: transferWrap.getAttribute('data-version') || '1.0.4',
           settings,
         };
         const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });

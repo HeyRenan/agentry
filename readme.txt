@@ -4,7 +4,7 @@ Tags: ai agents, markdown, llms.txt, content-signal, llm
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 1.0.3
+Stable tag: 1.0.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -48,6 +48,9 @@ Site to Agents includes a built-in **Health Check** that simulates both a browse
 3. Health Check tab verifying HTML, Accept: text/markdown negotiation, fallback URLs, and /llms.txt via live loopback HTTP.
 
 == Changelog ==
+
+= 1.0.4 =
+* Added a Health Check warning when `/llms.txt` is served by another plugin or a static file (missing `X-Site-To-Agents` header) instead of Site to Agents.
 
 = 1.0.3 =
 * Added `Cache-Control: public, max-age=<ttl>` headers to dedicated Markdown and `/llms.txt` endpoints for edge/proxy caching and `Cache-Control: private, no-cache` to canonical `Accept: text/markdown` responses to prevent proxy cache poisoning.

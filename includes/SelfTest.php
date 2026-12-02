@@ -317,6 +317,16 @@ final class SelfTest
         $ct = strtolower($headers['content-type'] ?? '');
 
         if ($code === 200 && (str_contains($ct, 'text/markdown') || str_contains($ct, 'text/plain'))) {
+            if (empty($headers['x-site-to-agents'])) {
+                return [
+                    'id'     => $id,
+                    'label'  => $label,
+                    'status' => 'warn',
+                    'detail' => __('/llms.txt is served by another plugin or a static file instead of Site to Agents.', 'site-to-agents'),
+                    'fix'    => __('Disable /llms.txt in Site to Agents to keep the existing file (e.g., Yoast SEO), or remove the static /llms.txt file and disable the other plugin feature.', 'site-to-agents'),
+                ];
+            }
+
             return [
                 'id'     => $id,
                 'label'  => $label,
