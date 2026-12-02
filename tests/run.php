@@ -239,6 +239,82 @@ $llms = LlmsTxt::buildIndex($defaults, [
 ], ['name' => 'Test Site', 'description' => 'Site tagline', 'home_url' => 'https://example.test/']);
 sta_assert(str_contains($llms, '# Test Site') && str_contains($llms, '> Site tagline'), 'llms.txt uses site name and tagline');
 sta_assert(str_contains($llms, '## Posts') && str_contains($llms, 'https://example.test/agent-guide.md'), 'llms.txt lists posts with .md URLs');
+sta_assert(!str_contains($llms, '## Discovery') && str_contains($llms, '## Optional'), 'llms.txt replaces Discovery with spec-compliant Optional section');
+sta_assert(strpos($llms, '## Posts') < strpos($llms, '## Optional'), 'llms.txt places core content before Optional section');
+sta_assert(str_contains($llms, '- [XML Sitemap](https://example.test/wp-sitemap.xml)'), 'llms.txt includes XML Sitemap inside Optional when enabled');
+
+$llmsNoSitemap = LlmsTxt::buildIndex(
+    array_merge($defaults, ['llms_full_enabled' => true]),
+    ['post' => ['label' => 'Posts', 'posts' => [$post]]],
+    ['name' => 'Test Site', 'home_url' => 'https://example.test/', 'sitemap_url' => '']
+);
+sta_assert(!str_contains($llmsNoSitemap, 'XML Sitemap'), 'llms.txt omits XML Sitemap when sitemap_url is empty');
+sta_assert(
+    str_contains($llmsNoSitemap, "## Optional\n\n- [Site Homepage](https://example.test/)\n- [Full Content Archive](https://example.test/llms-full.txt)"),
+    'llms.txt places Full Content Archive inside Optional when enabled'
+);
+
+$llmsCustomSitemap = LlmsTxt::buildIndex(
+    $defaults,
+    ['post' => ['label' => 'Posts', 'posts' => [$post]]],
+    ['name' => 'Test Site', 'home_url' => 'https://example.test/', 'sitemap_url' => 'https://example.test/sitemap_index.xml']
+);
+sta_assert(str_contains($llmsCustomSitemap, '- [XML Sitemap](https://example.test/sitemap_index.xml)'), 'llms.txt supports custom sitemap_url in siteMeta');
+
+sta_assert(LlmsTxt::resolveSitemapUrl('https://example.test/') === 'https://example.test/wp-sitemap.xml', 'resolveSitemapUrl falls back to core sitemap URL when enabled');
+$GLOBALS['sta_test_options']['blog_public'] = '0';
+sta_assert(LlmsTxt::resolveSitemapUrl('https://example.test/') === '', 'resolveSitemapUrl returns empty string when blog_public is 0');
+$GLOBALS['sta_test_options']['blog_public'] = '1';
+$GLOBALS['sta_test_filters']['site_to_agents_sitemap_url'][] = static fn (): string => 'https://example.test/custom-sitemap.xml';
+sta_assert(LlmsTxt::resolveSitemapUrl('https://example.test/') === 'https://example.test/custom-sitemap.xml', 'resolveSitemapUrl respects site_to_agents_sitemap_url filter');
+$GLOBALS['sta_test_filters'] = [];
+
+sta_assert(LlmsTxt::prioritizePostTypes(['post', 'docs', 'page', 'post']) === ['page', 'post', 'docs'], 'prioritizePostTypes places page first and deduplicates');
+
+$pagesForQuota = [];
+for ($i = 1; $i <= 3; $i++) {
+    $pagesForQuota[] = new WP_Post(['ID' => 100 + $i, 'post_title' => "Page {$i}", 'post_type' => 'page', 'post_status' => 'publish']);
+}
+$postsForQuota = [];
+for ($i = 1; $i <= 20; $i++) {
+    $postsForQuota[] = new WP_Post(['ID' => 200 + $i, 'post_title' => "Post {$i}", 'post_type' => 'post', 'post_status' => 'publish']);
+}
+$quotaSelected = LlmsTxt::selectEligiblePostsByType(
+    ['post' => $postsForQuota, 'page' => $pagesForQuota],
+    array_merge($defaults, ['llms_max_items' => 10])
+);
+$quotaPagesCount = count(array_filter($quotaSelected, static fn (WP_Post $p): bool => $p->post_type === 'page'));
+$quotaPostsCount = count(array_filter($quotaSelected, static fn (WP_Post $p): bool => $p->post_type === 'post'));
+sta_assert(
+    count($quotaSelected) === 10 && $quotaPagesCount === 3 && $quotaPostsCount === 7 && $quotaSelected[0]->post_type === 'page',
+    'selectEligiblePostsByType keeps all 3 pages ahead of 7 posts when llms_max_items is 10'
+);
+
+$tenPages = [];
+for ($i = 1; $i <= 10; $i++) {
+    $tenPages[] = new WP_Post(['ID' => 300 + $i, 'post_title' => "P{$i}", 'post_type' => 'page', 'post_status' => 'publish']);
+}
+$evenSelected = LlmsTxt::selectEligiblePostsByType(
+    ['page' => $tenPages, 'post' => $postsForQuota],
+    array_merge($defaults, ['llms_max_items' => 6])
+);
+$evenPages = count(array_filter($evenSelected, static fn (WP_Post $p): bool => $p->post_type === 'page'));
+$evenPosts = count(array_filter($evenSelected, static fn (WP_Post $p): bool => $p->post_type === 'post'));
+sta_assert($evenPages === 3 && $evenPosts === 3, 'selectEligiblePostsByType splits quota evenly when all types exceed share');
+
+$filteredSelection = LlmsTxt::selectEligiblePostsByType([
+    'page' => [
+        new WP_Post(['ID' => 10, 'post_title' => 'Excluded', 'post_type' => 'page', 'post_status' => 'publish']),
+        new WP_Post(['ID' => 401, 'post_title' => 'Secret', 'post_type' => 'page', 'post_password' => 'pw', 'post_status' => 'publish']),
+        new WP_Post(['ID' => 402, 'post_title' => 'Public Page', 'post_type' => 'page', 'post_status' => 'publish']),
+    ],
+    'post' => $postsForQuota,
+], array_merge($defaults, ['llms_max_items' => 5]));
+$filteredIds = array_map(static fn (WP_Post $p): int => $p->ID, $filteredSelection);
+sta_assert(
+    !in_array(10, $filteredIds, true) && !in_array(401, $filteredIds, true) && in_array(402, $filteredIds, true) && count($filteredSelection) === 5,
+    'selectEligiblePostsByType filters noindex and passworded posts before allocating remaining quota'
+);
 
 $llmsExtended = LlmsTxt::buildIndex(
     array_merge($defaults, ['llms_extra_markdown' => "## Resources\n- [Docs](https://example.test/docs): API guide"]),
@@ -385,9 +461,13 @@ sta_assert(
     && str_contains($adminHtml, 'class="sta-advanced"')
     && str_contains($adminHtml, 'id="sta_preview_post_select"')
     && str_contains($adminHtml, 'id="sta_preview_md_open"')
+    && str_contains($adminHtml, 'id="sta_preview_llms_select"')
+    && str_contains($adminHtml, 'id="sta_preview_llms_open"')
     && str_contains($adminHtml, 'id="sta_llms_extra_markdown"')
     && str_contains($adminHtml, '[llms_taxonomies][]')
     && str_contains($adminHtml, 'data-llms-taxonomies=')
+    && str_contains($adminHtml, 'data-llms-full=')
+    && str_contains($adminHtml, 'data-sitemap-url=')
     && str_contains($adminHtml, 'data-preview-action="site_to_agents_preview_post"')
     && str_contains($adminHtml, 'data-md-savings=')
     && str_contains($adminHtml, 'data-signal-switch="signal_search"')

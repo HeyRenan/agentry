@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 define('ABSPATH', __DIR__ . '/../');
-define('SITE_TO_AGENTS_VERSION', '1.1.1');
+define('SITE_TO_AGENTS_VERSION', '1.1.2');
 define('SITE_TO_AGENTS_FILE', dirname(__DIR__) . '/site-to-agents.php');
 define('SITE_TO_AGENTS_DIR', dirname(__DIR__) . '/');
 define('SITE_TO_AGENTS_URL', 'https://example.test/wp-content/plugins/site-to-agents/');
@@ -176,7 +176,17 @@ function get_post_type_object(string $postType): ?object
 
 function get_posts(array $args = []): array
 {
-    return $GLOBALS['sta_test_posts'];
+    $posts = $GLOBALS['sta_test_posts'];
+    if (empty($args['post_type'])) {
+        return $posts;
+    }
+
+    $wantedTypes = is_array($args['post_type']) ? $args['post_type'] : [$args['post_type']];
+
+    return array_values(array_filter(
+        $posts,
+        static fn ($post): bool => $post instanceof WP_Post && in_array($post->post_type, $wantedTypes, true)
+    ));
 }
 
 function get_permalink(int|WP_Post $post): string

@@ -4,7 +4,7 @@ Tags: ai agents, markdown, llms.txt, content-signal, llm
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 1.1.1
+Stable tag: 1.1.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -48,6 +48,11 @@ Site to Agents includes a built-in **Health Check** that simulates both a browse
 3. Permissions & Cache tab with Content-Signal controls, Cache TTL, JSON export/import, and reset actions.
 
 == Changelog ==
+
+= 1.1.2 =
+* Aligned `/llms.txt` with `llmstxt.org`: core content first (`Pages` prioritized ahead of `Posts` with per-post-type fair quota allocation), reserved `## Optional` section at the end, and automatic XML sitemap detection (WordPress core, Yoast SEO, Rank Math, SEOPress, or omitted when disabled).
+* Reorganized all 4 admin tabs into distinct, purpose-built cards separated by configuration type with header activation switches, sub-grouped advanced options, and dedicated Cache, Backup, and Reset cards.
+* Added live `/llms-full.txt` preview switching alongside `/llms.txt` in the `llms.txt` tab.
 
 = 1.1.1 =
 * Reorganized Settings -> Site to Agents into 4 clean, plug-and-play tabs (**Markdown**, **llms.txt**, **Permissions & Cache**, **Health Check**) with a persistent top Active switch and **Save changes** button, collapsible advanced Markdown options, and dedicated side-by-side live previews.

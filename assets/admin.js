@@ -16,6 +16,8 @@
     const outlineToggle = document.getElementById('sta_preview_outline_toggle');
     const postSelect = document.getElementById('sta_preview_post_select');
     const mdOpenLink = document.getElementById('sta_preview_md_open');
+    const llmsSelect = document.getElementById('sta_preview_llms_select');
+    const llmsOpenLink = document.getElementById('sta_preview_llms_open');
     const llmsCode = document.getElementById('sta_preview_llms_code');
     const runSelfTestBtn = document.getElementById('sta_run_selftest');
     const selfTestResults = document.getElementById('sta_selftest_results');
@@ -94,6 +96,13 @@
     }
 
     function buildLlmsPreview() {
+      const isFullPreview = llmsSelect?.value === 'full';
+      if (isFullPreview) {
+        if (!isChecked('sta_enabled') || !isChecked('sta_llms_full_enabled')) {
+          return '# /llms-full.txt is currently disabled.';
+        }
+        return previewRoot.dataset.llmsFull || '';
+      }
       if (!isChecked('sta_enabled') || !isChecked('sta_llms_txt_enabled')) {
         return '# /llms.txt is currently disabled.';
       }
@@ -102,19 +111,14 @@
       const customIntro = (document.getElementById('sta_llms_intro')?.value || '').trim();
       const intro = customIntro || siteDesc;
       const homeUrl = (previewRoot.dataset.homeUrl || 'https://example.com/').replace(/\/+$/, '');
+      const sitemapUrl = (previewRoot.dataset.sitemapUrl || '').trim();
       const entries = previewRoot.dataset.llmsEntries || '';
 
       const lines = [`# ${siteName}`, ''];
       if (intro) {
         lines.push(`> ${intro.replace(/\s+/g, ' ')}`, '');
       }
-      lines.push('## Discovery', '');
-      lines.push(`- [Site Homepage](${homeUrl}/)`);
-      lines.push(`- [XML Sitemap](${homeUrl}/wp-sitemap.xml)`);
-      if (isChecked('sta_llms_full_enabled')) {
-        lines.push(`- [Full Content Archive](${homeUrl}/llms-full.txt)`);
-      }
-      lines.push('', '## Content', '', entries);
+      lines.push('## Content', '', entries);
 
       let taxMap = {};
       try {
@@ -134,14 +138,28 @@
         lines.push('', extraMarkdown);
       }
 
+      lines.push('', '## Optional', '', `- [Site Homepage](${homeUrl}/)`);
+      if (isChecked('sta_llms_full_enabled')) {
+        lines.push(`- [Full Content Archive](${homeUrl}/llms-full.txt)`);
+      }
+      if (sitemapUrl) {
+        lines.push(`- [XML Sitemap](${sitemapUrl})`);
+      }
+
       return lines.join('\n');
     }
 
     function syncDependentState() {
       const enabled = isChecked('sta_enabled');
+      const mdEnabled = isChecked('sta_markdown_enabled');
+      const llmsEnabled = isChecked('sta_llms_txt_enabled');
       const signalsEnabled = isChecked('sta_content_signal_enabled');
 
       document.querySelector('[data-dependent-group="enabled"]')?.classList.toggle('is-disabled', !enabled);
+      document.querySelector('[data-dependent-group="markdown"]')?.classList.toggle('is-disabled', !mdEnabled);
+      document.querySelectorAll('[data-dependent-group="llms"]').forEach((el) => {
+        el.classList.toggle('is-disabled', !llmsEnabled);
+      });
       document.querySelector('[data-dependent-group="signals"]')?.classList.toggle('is-disabled', !signalsEnabled);
 
       if (masterToggle && statusLabel) {
@@ -181,8 +199,14 @@
           savingsPillEl.hidden = true;
         }
       }
+      const isFullPreview = llmsSelect?.value === 'full';
+      const llmsActive = enabled && (isFullPreview ? isChecked('sta_llms_full_enabled') : isChecked('sta_llms_txt_enabled'));
       if (llmsStatusBadgeEl) {
-        llmsStatusBadgeEl.textContent = enabled && isChecked('sta_llms_txt_enabled') ? okLabel : offLabel;
+        llmsStatusBadgeEl.textContent = llmsActive ? okLabel : offLabel;
+      }
+      if (llmsOpenLink) {
+        const homeUrl = (previewRoot.dataset.homeUrl || '').replace(/\/+$/, '');
+        llmsOpenLink.href = `${homeUrl}/${isFullPreview ? 'llms-full.txt' : 'llms.txt'}`;
       }
     }
 
@@ -392,7 +416,7 @@
 
         const payload = {
           plugin: 'site-to-agents',
-          version: transferWrap.getAttribute('data-version') || '1.1.1',
+          version: transferWrap.getAttribute('data-version') || '1.1.2',
           settings,
         };
         const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -494,7 +518,12 @@
       updatePreview();
     });
     form.addEventListener('change', (event) => {
-      if (event.target instanceof Element && (event.target.id === 'sta_preview_post_select' || event.target.id === 'sta_preview_outline_toggle')) {
+      if (
+        event.target instanceof Element
+        && (event.target.id === 'sta_preview_post_select'
+          || event.target.id === 'sta_preview_outline_toggle'
+          || event.target.id === 'sta_preview_llms_select')
+      ) {
         return;
       }
       markDirty();
@@ -506,6 +535,7 @@
       });
     });
     outlineToggle?.addEventListener('change', updatePreview);
+    llmsSelect?.addEventListener('change', updatePreview);
 
     postSelect?.addEventListener('change', async () => {
       const postId = postSelect.value;

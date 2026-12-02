@@ -2,7 +2,7 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Site to Agents 1.1.1\n"
+"Project-Id-Version: Site to Agents 1.1.2\n"
 "Report-Msgid-Bugs-To: https://github.com/HeyRenan/site-to-agents/issues\n"
 "POT-Creation-Date: 2026-12-01 17:38-0300\n"
 "MIME-Version: 1.0\n"
@@ -529,4 +529,55 @@ msgid "Markdown preview"
 msgstr ""
 
 msgid "/llms.txt preview"
+msgstr ""
+
+msgid "Used for Markdown endpoints, /llms.txt, and /llms-full.txt."
+msgstr ""
+
+msgid "Negotiation, frontmatter, comments, and headers"
+msgstr ""
+
+msgid "Delivery & discovery"
+msgstr ""
+
+msgid "Content & safety"
+msgstr ""
+
+msgid "Curated Markdown roadmap of your site for AI crawlers."
+msgstr ""
+
+msgid "5–200 entries (default: 50). Core pages are always prioritized."
+msgstr ""
+
+msgid "Optional custom Markdown added before the ## Optional section of /llms.txt."
+msgstr ""
+
+msgid "Full content archive (/llms-full.txt)"
+msgstr ""
+
+msgid "Serve all eligible posts in a single Markdown document. Best for small or medium sites."
+msgstr ""
+
+msgid "HTTP header"
+msgstr ""
+
+msgid "Cache"
+msgstr ""
+
+msgid "Markdown and /llms.txt transients refresh automatically on post updates."
+msgstr ""
+
+msgid "Settings backup"
+msgstr ""
+
+msgid "Export or import your plugin configuration as JSON."
+msgstr ""
+
+msgid "Reset settings"
+msgstr ""
+
+msgid "Restore every option to its factory default."
+msgstr ""
+
+msgid "Preview file"
 msgstr ""

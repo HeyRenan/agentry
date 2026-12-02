@@ -49,6 +49,7 @@ final class LlmsTxt
             'name'        => (string) get_bloginfo('name'),
             'description' => (string) get_bloginfo('description'),
             'home_url'    => home_url('/'),
+            'sitemap_url' => self::resolveSitemapUrl(home_url('/')),
         ];
 
         $posts = $this->queryEligiblePosts($options);
@@ -72,7 +73,7 @@ final class LlmsTxt
      *
      * @param array<string, mixed> $options
      * @param array<string, array{label: string, posts: array<int, \WP_Post>}> $groupedPosts
-     * @param array{name?: string, description?: string, home_url?: string} $siteMeta
+     * @param array{name?: string, description?: string, home_url?: string, sitemap_url?: string} $siteMeta
      * @param array<int, array{label: string, terms: array<int, array{name: string, url: string, description: string}>}> $taxonomyGroups
      */
     public static function buildIndex(
@@ -93,15 +94,6 @@ final class LlmsTxt
             $lines[] = '> ' . preg_replace('/\R+/', ' ', $intro);
             $lines[] = '';
         }
-
-        $lines[] = '## Discovery';
-        $lines[] = '';
-        $lines[] = '- [Site Homepage](' . $homeUrl . '/)';
-        $lines[] = '- [XML Sitemap](' . $homeUrl . '/wp-sitemap.xml)';
-        if (!empty($options['llms_full_enabled'])) {
-            $lines[] = '- [Full Content Archive](' . $homeUrl . '/llms-full.txt)';
-        }
-        $lines[] = '';
 
         foreach ($groupedPosts as $group) {
             $groupPosts = $group['posts'] ?? [];
@@ -168,6 +160,21 @@ final class LlmsTxt
             $lines[] = '';
         }
 
+        $sitemapUrl = array_key_exists('sitemap_url', $siteMeta)
+            ? trim((string) $siteMeta['sitemap_url'])
+            : self::resolveSitemapUrl($homeUrl);
+
+        $lines[] = '## Optional';
+        $lines[] = '';
+        $lines[] = '- [Site Homepage](' . $homeUrl . '/)';
+        if (!empty($options['llms_full_enabled'])) {
+            $lines[] = '- [Full Content Archive](' . $homeUrl . '/llms-full.txt)';
+        }
+        if ($sitemapUrl !== '') {
+            $lines[] = '- [XML Sitemap](' . $sitemapUrl . ')';
+        }
+        $lines[] = '';
+
         $output = trim(implode("\n", $lines)) . "\n";
         $filtered = apply_filters('site_to_agents_llms_txt', $output, $options);
 
@@ -203,6 +210,134 @@ final class LlmsTxt
     }
 
     /**
+     * Keep core pages ahead of posts so high-frequency blog updates do not push cornerstone pages out.
+     *
+     * @param array<int, mixed> $postTypes
+     * @return array<int, string>
+     */
+    public static function prioritizePostTypes(array $postTypes): array
+    {
+        $clean = [];
+        foreach ($postTypes as $type) {
+            if (!is_string($type) || $type === '') {
+                continue;
+            }
+            $clean[$type] = $type;
+        }
+
+        if (isset($clean['page'])) {
+            $ordered = ['page'];
+            unset($clean['page']);
+            return array_merge($ordered, array_values($clean));
+        }
+
+        return array_values($clean);
+    }
+
+    /**
+     * Allocate the global /llms.txt item cap fairly across post types before flattening.
+     *
+     * @param array<string, array<int, \WP_Post>> $postsByType
+     * @param array<string, mixed> $options
+     * @return array<int, \WP_Post>
+     */
+    public static function selectEligiblePostsByType(array $postsByType, array $options): array
+    {
+        $maxItems = max(5, min(200, (int) ($options['llms_max_items'] ?? 50)));
+        $respectNoindex = !empty($options['respect_noindex']);
+        $orderedTypes = self::prioritizePostTypes(array_keys($postsByType));
+
+        $queues = [];
+        foreach ($orderedTypes as $type) {
+            $items = $postsByType[$type] ?? [];
+            if (!is_array($items)) {
+                continue;
+            }
+            $filtered = [];
+            foreach ($items as $post) {
+                if (!$post instanceof \WP_Post || $post->post_password !== '') {
+                    continue;
+                }
+                if ($respectNoindex && Options::isPostNoindex((int) $post->ID)) {
+                    continue;
+                }
+                $filtered[] = $post;
+            }
+            if ($filtered !== []) {
+                $queues[$type] = $filtered;
+            }
+        }
+
+        $selectedByType = [];
+        $remaining = $maxItems;
+        while ($remaining > 0) {
+            $activeTypes = [];
+            foreach ($queues as $type => $queue) {
+                if ($queue !== []) {
+                    $activeTypes[] = $type;
+                }
+            }
+            if ($activeTypes === []) {
+                break;
+            }
+
+            $share = max(1, intdiv($remaining, count($activeTypes)));
+            foreach ($activeTypes as $type) {
+                if ($remaining <= 0) {
+                    break;
+                }
+                $take = min($share, $remaining, count($queues[$type]));
+                $chunk = array_splice($queues[$type], 0, $take);
+                foreach ($chunk as $post) {
+                    $selectedByType[$type][] = $post;
+                }
+                $remaining -= $take;
+            }
+        }
+
+        $eligible = [];
+        foreach ($orderedTypes as $type) {
+            foreach ($selectedByType[$type] ?? [] as $post) {
+                $eligible[] = $post;
+            }
+        }
+
+        return $eligible;
+    }
+
+    /**
+     * Resolve the active XML sitemap index URL without linking to a disabled core endpoint.
+     */
+    public static function resolveSitemapUrl(string $homeUrl): string
+    {
+        $base = rtrim($homeUrl, '/');
+        $url = '';
+
+        if (function_exists('wp_sitemaps_get_server')) {
+            $server = wp_sitemaps_get_server();
+            if (is_object($server) && method_exists($server, 'sitemaps_enabled') && $server->sitemaps_enabled()) {
+                $url = (isset($server->index) && is_object($server->index) && method_exists($server->index, 'get_index_url'))
+                    ? (string) $server->index->get_index_url()
+                    : $base . '/wp-sitemap.xml';
+            } elseif (!function_exists('get_option') || (bool) get_option('blog_public', 1)) {
+                if (class_exists('WPSEO_Options') && method_exists('WPSEO_Options', 'get') && \WPSEO_Options::get('enable_xml_sitemap', false)) {
+                    $url = $base . '/sitemap_index.xml';
+                } elseif (class_exists('\RankMath\Helper') && method_exists('\RankMath\Helper', 'is_module_active') && \RankMath\Helper::is_module_active('sitemap')) {
+                    $url = $base . '/sitemap_index.xml';
+                } elseif (function_exists('seopress_xml_sitemap_general_enable_option') && seopress_xml_sitemap_general_enable_option() === '1') {
+                    $url = $base . '/sitemaps.xml';
+                }
+            }
+        } elseif (!function_exists('get_option') || (bool) get_option('blog_public', 1)) {
+            $url = $base . '/wp-sitemap.xml';
+        }
+
+        $filtered = apply_filters('site_to_agents_sitemap_url', $url, $homeUrl);
+
+        return is_string($filtered) ? trim($filtered) : $url;
+    }
+
+    /**
      * @param array<string, mixed> $options
      * @return array<int, \WP_Post>
      */
@@ -214,36 +349,28 @@ final class LlmsTxt
 
         $postTypes = is_array($options['post_types'] ?? null) ? $options['post_types'] : ['post', 'page'];
         $maxItems = max(5, min(200, (int) ($options['llms_max_items'] ?? 50)));
+        $postsByType = [];
 
-        $raw = get_posts([
-            'post_type'      => $postTypes,
-            'post_status'    => 'publish',
-            'posts_per_page' => min(250, $maxItems + 20),
-            'orderby'        => 'modified',
-            'order'          => 'DESC',
-            'has_password'   => false,
-            'no_found_rows'  => true,
-        ]);
-
-        if (!is_array($raw)) {
-            return [];
-        }
-
-        $eligible = [];
-        foreach ($raw as $post) {
-            if (!$post instanceof \WP_Post || $post->post_password !== '') {
-                continue;
+        foreach (self::prioritizePostTypes($postTypes) as $type) {
+            $queryArgs = [
+                'post_type'      => $type,
+                'post_status'    => 'publish',
+                'posts_per_page' => min(250, $maxItems + 20),
+                'orderby'        => $type === 'page' ? ['menu_order' => 'ASC', 'modified' => 'DESC'] : 'modified',
+                'has_password'   => false,
+                'no_found_rows'  => true,
+            ];
+            if ($type !== 'page') {
+                $queryArgs['order'] = 'DESC';
             }
-            if (!empty($options['respect_noindex']) && Options::isPostNoindex((int) $post->ID)) {
-                continue;
-            }
-            $eligible[] = $post;
-            if (count($eligible) >= $maxItems) {
-                break;
+
+            $raw = get_posts($queryArgs);
+            if (is_array($raw) && $raw !== []) {
+                $postsByType[$type] = $raw;
             }
         }
 
-        return $eligible;
+        return self::selectEligiblePostsByType($postsByType, $options);
     }
 
     /**

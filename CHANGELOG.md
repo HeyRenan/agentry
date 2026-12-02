@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.1.2] - 2026-12-02
+
+### Added
+- Live `/llms-full.txt` preview switching alongside `/llms.txt` in the **llms.txt** tab.
+- Per-post-type fair quota allocation in `/llms.txt` prioritizing `Pages` ahead of `Posts` so high-frequency posts never push cornerstone pages out.
+- Safe XML sitemap URL detection supporting WordPress core, Yoast SEO, Rank Math, and SEOPress (omitted when disabled or private), plus the `site_to_agents_sitemap_url` filter.
+
+### Changed
+- Aligned `/llms.txt` section order with `llmstxt.org`: core content and taxonomies first, followed by the reserved `## Optional` section at the end.
+- Reorganized all 4 admin tabs into distinct, purpose-built cards separated by configuration type with header activation switches, sub-grouped advanced options, and dedicated Cache, Backup, and Reset cards.
+
 ## [1.1.1] - 2026-12-02
 
 ### Changed

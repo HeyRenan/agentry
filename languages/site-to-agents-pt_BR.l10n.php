@@ -2,7 +2,7 @@
 
 return [
     'translation-revision-date' => '2026-12-01 17:38-0300',
-    'generator'                 => 'Site to Agents 1.1.1',
+    'generator'                 => 'Site to Agents 1.1.2',
     'plural-forms'              => 'nplurals=2; plural=(n > 1);',
     'language'                  => 'pt_BR',
     'messages'                  => [
@@ -180,5 +180,22 @@ return [
         'Default: 3600 (1 hour). 0 disables caching.'                                    => 'Padrão: 3600 (1 hora). 0 desativa o cache.',
         'Markdown preview'                                                               => 'Prévia do Markdown',
         '/llms.txt preview'                                                              => 'Prévia do /llms.txt',
+        'Used for Markdown endpoints, /llms.txt, and /llms-full.txt.'                    => 'Usado nos endpoints Markdown, /llms.txt e /llms-full.txt.',
+        'Negotiation, frontmatter, comments, and headers'                                => 'Negociação, frontmatter, comentários e headers',
+        'Delivery & discovery'                                                           => 'Entrega e descoberta',
+        'Content & safety'                                                               => 'Conteúdo e segurança',
+        'Curated Markdown roadmap of your site for AI crawlers.'                         => 'Mapa em Markdown do seu site para crawlers de IA.',
+        '5–200 entries (default: 50). Core pages are always prioritized.'                => '5–200 entradas (padrão: 50). Páginas principais têm prioridade.',
+        'Optional custom Markdown added before the ## Optional section of /llms.txt.'    => 'Markdown customizado opcional inserido antes de ## Optional no /llms.txt.',
+        'Full content archive (/llms-full.txt)'                                          => 'Arquivo completo (/llms-full.txt)',
+        'Serve all eligible posts in a single Markdown document. Best for small or medium sites.' => 'Entrega todos os posts elegíveis em um único Markdown. Ideal para sites pequenos ou médios.',
+        'HTTP header'                                                                    => 'Header HTTP',
+        'Cache'                                                                          => 'Cache',
+        'Markdown and /llms.txt transients refresh automatically on post updates.'       => 'Os transients de Markdown e /llms.txt atualizam automaticamente ao salvar posts.',
+        'Settings backup'                                                                => 'Backup das configurações',
+        'Export or import your plugin configuration as JSON.'                            => 'Exporte ou importe a configuração do plugin em JSON.',
+        'Reset settings'                                                                 => 'Restaurar configurações',
+        'Restore every option to its factory default.'                                   => 'Volta todas as opções para o padrão de fábrica.',
+        'Preview file'                                                                   => 'Arquivo de prévia',
     ],
 ];
