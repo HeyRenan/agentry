@@ -373,15 +373,16 @@ $adminHtml = (string) ob_get_clean();
 sta_assert(str_contains($adminHtml, 'id="site-to-agents-form"') && str_contains($adminHtml, 'id="sta_run_selftest"'), 'AdminPage renders form and Self-Test UI without errors');
 sta_assert(
     str_contains($adminHtml, 'class="sta-brand__mark"')
-    && str_contains($adminHtml, 'id="sta-nav-settings"')
+    && str_contains($adminHtml, 'id="sta-nav-markdown"')
+    && str_contains($adminHtml, 'id="sta-nav-llms"')
     && str_contains($adminHtml, 'id="sta-nav-permissions"')
     && str_contains($adminHtml, 'id="sta-nav-health"')
-    && str_contains($adminHtml, 'id="sta_status_pill"')
+    && str_contains($adminHtml, 'id="sta_enabled"')
     && str_contains($adminHtml, 'id="sta_signal_preview"')
-    && str_contains($adminHtml, 'id="sta_headers_preview"')
     && str_contains($adminHtml, 'id="sta_inspector_tokens"')
     && str_contains($adminHtml, 'id="sta_inspector_savings"')
-    && str_contains($adminHtml, 'id="sta-tab-markdown"')
+    && str_contains($adminHtml, 'id="sta_llms_status_badge"')
+    && str_contains($adminHtml, 'class="sta-advanced"')
     && str_contains($adminHtml, 'id="sta_preview_post_select"')
     && str_contains($adminHtml, 'id="sta_preview_md_open"')
     && str_contains($adminHtml, 'id="sta_llms_extra_markdown"')
@@ -391,9 +392,10 @@ sta_assert(
     && str_contains($adminHtml, 'data-md-savings=')
     && str_contains($adminHtml, 'data-signal-switch="signal_search"')
     && str_contains($adminHtml, 'data-copy-target="sta_preview_md_code"')
+    && !str_contains($adminHtml, 'sta_headers_preview')
     && !str_contains($adminHtml, 'sta_policy_summary')
     && !str_contains($adminHtml, 'data-bot-category'),
-    'AdminPage renders masthead logo, 3 tabs, inspector, post switcher, signal preview, and zero clutter'
+    'AdminPage renders masthead logo, 4 domain tabs, dedicated previews, collapsible advanced options, and zero clutter'
 );
 
 echo "OK ({$assertions} assertions passed)\n";

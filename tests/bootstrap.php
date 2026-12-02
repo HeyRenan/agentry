@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 define('ABSPATH', __DIR__ . '/../');
-define('SITE_TO_AGENTS_VERSION', '1.1.0');
+define('SITE_TO_AGENTS_VERSION', '1.1.1');
 define('SITE_TO_AGENTS_FILE', dirname(__DIR__) . '/site-to-agents.php');
 define('SITE_TO_AGENTS_DIR', dirname(__DIR__) . '/');
 define('SITE_TO_AGENTS_URL', 'https://example.test/wp-content/plugins/site-to-agents/');

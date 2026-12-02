@@ -8,10 +8,10 @@
 
     const tokenCountEl = document.getElementById('sta_inspector_tokens');
     const savingsPillEl = document.getElementById('sta_inspector_savings');
-    const statusPill = document.getElementById('sta_status_pill');
-    const statusPillLabel = statusPill?.querySelector('.sta-status-pill__label');
+    const llmsStatusBadgeEl = document.getElementById('sta_llms_status_badge');
+    const masterToggle = form.querySelector('.sta-master-toggle');
+    const statusLabel = document.getElementById('sta_status_label');
     const signalPreview = document.getElementById('sta_signal_preview');
-    const headersPreview = document.getElementById('sta_headers_preview');
     const mdCode = document.getElementById('sta_preview_md_code');
     const outlineToggle = document.getElementById('sta_preview_outline_toggle');
     const postSelect = document.getElementById('sta_preview_post_select');
@@ -21,8 +21,6 @@
     const selfTestResults = document.getElementById('sta_selftest_results');
     const healthNavBadge = document.getElementById('sta_nav_health_badge');
     const dirtyIndicators = document.querySelectorAll('[data-dirty-indicator]');
-
-    let activePreviewTab = 'markdown';
 
     const isChecked = (id) => Boolean(document.getElementById(id)?.checked);
     const setChecked = (key, value) => {
@@ -82,10 +80,12 @@
       });
     });
 
-    const hashTab = window.location.hash.replace(/^#/, '');
+    const rawHash = window.location.hash.replace(/^#/, '');
+    const hashTab = rawHash === 'settings' ? 'markdown' : rawHash;
     let savedTab = '';
     try {
       savedTab = window.sessionStorage.getItem(NAV_STORAGE_KEY) || '';
+      if (savedTab === 'settings') savedTab = 'markdown';
     } catch (_) {}
     if (hashTab && navPanels.some((p) => p.getAttribute('data-nav-panel') === hashTab)) {
       activateNav(hashTab, false);
@@ -137,49 +137,6 @@
       return lines.join('\n');
     }
 
-    function updateHeadersPreview() {
-      if (!headersPreview) {
-        return;
-      }
-      const enabled = isChecked('sta_enabled');
-      const mdEnabled = enabled && isChecked('sta_markdown_enabled');
-      const signalsEnabled = enabled && isChecked('sta_content_signal_enabled');
-      const discoveryEnabled = enabled && isChecked('sta_discovery_headers');
-      const llmsEnabled = enabled && isChecked('sta_llms_txt_enabled');
-      const homeUrl = (previewRoot.dataset.homeUrl || 'https://example.com/').replace(/\/+$/, '');
-      const samplePath = headersPreview.dataset.samplePath || '/sample.md';
-
-      if (!mdEnabled) {
-        headersPreview.textContent = [
-          'HTTP/1.1 200 OK',
-          'Content-Type: text/html; charset=UTF-8',
-          ...(signalsEnabled
-            ? [`Content-Signal: ai-train=${signalValue('signal_ai_train', 'no')}, search=${signalValue('signal_search', 'yes')}, ai-input=${signalValue('signal_ai_input', 'yes')}`]
-            : []),
-        ].join('\n');
-        return;
-      }
-
-      const lines = [
-        'HTTP/1.1 200 OK',
-        'Content-Type: text/markdown; charset=utf-8',
-        'Vary: Accept',
-      ];
-      if (signalsEnabled) {
-        lines.push(`Content-Signal: ai-train=${signalValue('signal_ai_train', 'no')}, search=${signalValue('signal_search', 'yes')}, ai-input=${signalValue('signal_ai_input', 'yes')}`);
-      }
-      if (discoveryEnabled) {
-        if (llmsEnabled) {
-          lines.push(`Link: <${homeUrl}/llms.txt>; rel="describedby"; type="text/markdown"`);
-        }
-        if (isChecked('sta_suffix_enabled')) {
-          lines.push(`Link: <${homeUrl}${samplePath}>; rel="alternate"; type="text/markdown"`);
-        }
-      }
-      lines.push('X-Site-To-Agents: 1');
-      headersPreview.textContent = lines.join('\n');
-    }
-
     function syncDependentState() {
       const enabled = isChecked('sta_enabled');
       const signalsEnabled = isChecked('sta_content_signal_enabled');
@@ -187,12 +144,11 @@
       document.querySelector('[data-dependent-group="enabled"]')?.classList.toggle('is-disabled', !enabled);
       document.querySelector('[data-dependent-group="signals"]')?.classList.toggle('is-disabled', !signalsEnabled);
 
-      if (statusPill && statusPillLabel) {
-        statusPill.classList.toggle('is-active', enabled);
-        statusPill.classList.toggle('is-paused', !enabled);
-        statusPillLabel.textContent = enabled
-          ? (statusPill.dataset.labelActive || 'Active')
-          : (statusPill.dataset.labelPaused || 'Paused');
+      if (masterToggle && statusLabel) {
+        masterToggle.classList.toggle('is-paused', !enabled);
+        statusLabel.textContent = enabled
+          ? (masterToggle.dataset.labelActive || 'Active')
+          : (masterToggle.dataset.labelPaused || 'Paused');
       }
 
       if (signalPreview) {
@@ -205,8 +161,6 @@
           signalPreview.textContent = `Content-Signal: ai-train=${aiTrain}, search=${search}, ai-input=${aiInput}`;
         }
       }
-
-      updateHeadersPreview();
     }
 
     function updateMetrics(approxTokens) {
@@ -214,27 +168,21 @@
       const offLabel = previewRoot.dataset.labelOff || 'Off';
       const okLabel = previewRoot.dataset.labelOk || '200 OK';
       const savings = Number(previewRoot.dataset.mdSavings || 0);
+      const mdActive = enabled && isChecked('sta_markdown_enabled');
 
-      if (activePreviewTab === 'markdown') {
-        const mdActive = enabled && isChecked('sta_markdown_enabled');
-        if (tokenCountEl) {
-          tokenCountEl.textContent = mdActive ? `${approxTokens} tokens` : offLabel;
-        }
-        if (savingsPillEl) {
-          if (mdActive && savings >= 5) {
-            savingsPillEl.textContent = `-${savings}%`;
-            savingsPillEl.hidden = false;
-          } else {
-            savingsPillEl.hidden = true;
-          }
-        }
-      } else {
-        if (tokenCountEl) {
-          tokenCountEl.textContent = enabled && isChecked('sta_llms_txt_enabled') ? okLabel : offLabel;
-        }
-        if (savingsPillEl) {
+      if (tokenCountEl) {
+        tokenCountEl.textContent = mdActive ? `${approxTokens} tokens` : offLabel;
+      }
+      if (savingsPillEl) {
+        if (mdActive && savings >= 5) {
+          savingsPillEl.textContent = `-${savings}%`;
+          savingsPillEl.hidden = false;
+        } else {
           savingsPillEl.hidden = true;
         }
+      }
+      if (llmsStatusBadgeEl) {
+        llmsStatusBadgeEl.textContent = enabled && isChecked('sta_llms_txt_enabled') ? okLabel : offLabel;
       }
     }
 
@@ -264,26 +212,6 @@
       syncDependentState();
       updateMetrics(approx);
     }
-
-    const segTabs = document.querySelectorAll('.sta-seg__btn');
-    const segPanels = document.querySelectorAll('.sta-tab-panel');
-    function activatePreviewTab(target) {
-      if (!target) {
-        return;
-      }
-      activePreviewTab = target;
-      segTabs.forEach((t) => t.setAttribute('aria-selected', t.getAttribute('data-tab') === target ? 'true' : 'false'));
-      segPanels.forEach((p) => {
-        p.hidden = p.getAttribute('data-panel') !== target;
-      });
-      updatePreview();
-    }
-
-    segTabs.forEach((tab) => {
-      tab.addEventListener('click', () => {
-        activatePreviewTab(tab.getAttribute('data-tab'));
-      });
-    });
 
     function statusTagLabel(status) {
       if (status === 'pass') return previewRoot.dataset.statusPass || 'OK';
@@ -464,7 +392,7 @@
 
         const payload = {
           plugin: 'site-to-agents',
-          version: transferWrap.getAttribute('data-version') || '1.1.0',
+          version: transferWrap.getAttribute('data-version') || '1.1.1',
           settings,
         };
         const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -558,11 +486,17 @@
       });
     };
 
-    form.addEventListener('input', () => {
+    form.addEventListener('input', (event) => {
+      if (event.target instanceof Element && event.target.closest('#sta_preview_root [id^="sta_preview_"]')) {
+        return;
+      }
       markDirty();
       updatePreview();
     });
-    form.addEventListener('change', () => {
+    form.addEventListener('change', (event) => {
+      if (event.target instanceof Element && (event.target.id === 'sta_preview_post_select' || event.target.id === 'sta_preview_outline_toggle')) {
+        return;
+      }
       markDirty();
       updatePreview();
     });
@@ -609,9 +543,6 @@
         previewRoot.dataset.mdOutline = d.outline || '';
         previewRoot.dataset.mdOutlineNofm = d.outline_no_fm || '';
         previewRoot.dataset.mdSavings = String(d.savings || 0);
-        if (headersPreview && d.path) {
-          headersPreview.dataset.samplePath = d.path;
-        }
         if (mdOpenLink && d.url) {
           mdOpenLink.href = d.url;
         }

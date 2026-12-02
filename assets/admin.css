@@ -106,35 +106,58 @@
   gap: 10px;
 }
 
-.sta-status-pill {
+.sta-master-toggle {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 30px;
-  padding: 0 11px;
+  gap: 8px;
+  height: 34px;
+  padding: 0 12px 0 8px;
   border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
   border: 1px solid var(--sta-pass-border);
   background: var(--sta-pass-bg);
   color: var(--sta-pass);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
-.sta-status-pill__dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
+.sta-master-toggle input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.sta-master-toggle .sta-switch__track {
+  width: 32px;
+  height: 18px;
+}
+
+.sta-master-toggle .sta-switch__track::after {
+  width: 14px;
+  height: 14px;
+}
+
+.sta-master-toggle input:checked + .sta-switch__track {
   background: var(--sta-pass-dot);
 }
 
-.sta-status-pill.is-paused {
+.sta-master-toggle input:checked + .sta-switch__track::after {
+  transform: translateX(14px);
+}
+
+.sta-master-toggle:has(input:focus-visible) {
+  outline: 2px solid var(--sta-accent);
+  outline-offset: 2px;
+}
+
+.sta-master-toggle.is-paused {
   border-color: var(--sta-border);
   background: #f4f4f5;
   color: var(--sta-muted);
-}
-
-.sta-status-pill.is-paused .sta-status-pill__dot {
-  background: #a1a1aa;
 }
 
 .sta-nav {
@@ -205,15 +228,15 @@
   align-items: start;
 }
 
-@media (min-width: 1100px) {
-  .sta-grid--even {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+@media (min-width: 1080px) {
+  .sta-grid--split {
+    grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.04fr);
   }
 }
 
-@media (min-width: 1040px) {
-  .sta-grid--asymmetric {
-    grid-template-columns: minmax(0, 1.2fr) minmax(340px, 0.8fr);
+@media (min-width: 980px) {
+  .sta-grid--balanced {
+    grid-template-columns: minmax(0, 1.15fr) minmax(320px, 0.85fr);
   }
 }
 
@@ -224,20 +247,12 @@
   overflow: hidden;
 }
 
-.sta-side-col {
-  position: sticky;
-  top: 46px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
 .sta-section {
   padding: 20px 22px;
   border-bottom: 1px solid var(--sta-divider);
 }
 
-.sta-section:last-of-type {
+.sta-section:last-child {
   border-bottom: 0;
 }
 
@@ -261,15 +276,6 @@
   color: var(--sta-muted);
 }
 
-.sta-panel__footer {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 14px 22px;
-  background: var(--sta-bg);
-  border-top: 1px solid var(--sta-divider);
-}
-
 .sta-dirty {
   font-size: 12px;
   font-weight: 500;
@@ -284,6 +290,12 @@
 .sta-rows {
   display: flex;
   flex-direction: column;
+}
+
+.sta-rows--top-divider {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--sta-divider);
 }
 
 .sta-row {
@@ -305,13 +317,63 @@
 }
 
 .sta-dependent {
+  transition: opacity 0.15s ease;
+}
+
+.sta-rows .sta-dependent {
   border-top: 1px solid var(--sta-divider);
   padding-top: 2px;
-  transition: opacity 0.15s ease;
 }
 
 .sta-dependent.is-disabled {
   opacity: 0.45;
+}
+
+/* Collapsible Advanced Section */
+.sta-advanced {
+  border-top: 1px solid var(--sta-divider);
+  background: var(--sta-surface);
+}
+
+.sta-advanced__summary {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 15px 22px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sta-ink);
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.sta-advanced__summary::-webkit-details-marker {
+  display: none;
+}
+
+.sta-advanced__summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-right: 1.8px solid var(--sta-muted);
+  border-bottom: 1.8px solid var(--sta-muted);
+  transform: rotate(45deg);
+  transition: transform 0.15s ease;
+}
+
+.sta-advanced[open] .sta-advanced__summary {
+  border-bottom: 1px solid var(--sta-divider);
+  background: var(--sta-bg);
+}
+
+.sta-advanced[open] .sta-advanced__summary::after {
+  transform: rotate(-135deg);
+}
+
+.sta-advanced__body {
+  padding: 14px 22px 18px;
 }
 
 .sta-row__info {
@@ -406,6 +468,13 @@
   margin-bottom: 16px;
 }
 
+.sta-field--spaced,
+.sta-fieldset--spaced {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--sta-divider);
+}
+
 .sta-fieldset {
   border: 0;
   padding: 0;
@@ -414,6 +483,10 @@
 
 .sta-field:last-child {
   margin-bottom: 0;
+}
+
+.sta-input--compact {
+  max-width: 180px;
 }
 
 .sta-label {
@@ -552,25 +625,6 @@
   word-break: break-word;
 }
 
-.sta-headers-code {
-  margin: 0;
-  padding: 14px;
-  border-radius: 8px;
-  background: #09090b;
-  color: #e4e4e7;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 11.5px;
-  line-height: 1.6;
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-
-.sta-two-col {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-  gap: 12px;
-}
-
 /* Buttons */
 .sta-btn-primary,
 .sta-btn-secondary,
@@ -685,35 +739,15 @@
   justify-content: space-between;
   align-items: center;
   gap: 10px;
-  padding: 10px 14px;
+  padding: 12px 16px;
   border-bottom: 1px solid var(--sta-divider);
   background: var(--sta-surface);
 }
 
-.sta-seg {
-  display: inline-flex;
-  padding: 2px;
-  border-radius: 6px;
-  background: #f4f4f5;
-  border: 1px solid var(--sta-border);
-}
-
-.sta-seg__btn {
-  height: 26px;
-  padding: 0 11px;
-  border: 0;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--sta-muted);
-  font-size: 12px;
+.sta-preview-sheet__title {
+  font-size: 13px;
   font-weight: 600;
-  cursor: pointer;
-}
-
-.sta-seg__btn[aria-selected="true"] {
-  background: #ffffff;
   color: var(--sta-ink);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
 }
 
 .sta-preview-metrics {
@@ -975,7 +1009,7 @@
 .sta-btn-secondary:focus-visible,
 .sta-btn-ghost-danger:focus-visible,
 .sta-nav__tab:focus-visible,
-.sta-seg__btn:focus-visible,
+.sta-advanced__summary:focus-visible,
 .sta-tool-btn:focus-visible,
 .sta-tool-link:focus-visible,
 .sta-admin select.sta-endpoint-select:focus-visible {
@@ -987,7 +1021,8 @@
   .sta-header__top,
   .sta-nav,
   .sta-section,
-  .sta-panel__footer,
+  .sta-advanced__summary,
+  .sta-advanced__body,
   .sta-health-head,
   .sta-health-body {
     padding-left: 16px;
@@ -1011,7 +1046,6 @@
 
 @media (forced-colors: active) {
   .sta-chip:has(input:checked),
-  .sta-seg__btn[aria-selected="true"],
   .sta-nav__tab[aria-selected="true"] {
     border: 2px solid Highlight;
   }

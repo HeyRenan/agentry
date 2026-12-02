@@ -2,7 +2,7 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Site to Agents 1.1.0\n"
+"Project-Id-Version: Site to Agents 1.1.1\n"
 "Report-Msgid-Bugs-To: https://github.com/HeyRenan/site-to-agents/issues\n"
 "POT-Creation-Date: 2026-12-01 17:38-0300\n"
 "MIME-Version: 1.0\n"
@@ -496,4 +496,37 @@ msgid "Additional /llms.txt Markdown"
 msgstr ""
 
 msgid "Optional custom Markdown appended to the end of /llms.txt (docs, pricing, contact, external links)."
+msgstr ""
+
+msgid "Markdown pages"
+msgstr ""
+
+msgid "Serve clean Markdown instead of theme HTML for AI agents and .md URLs."
+msgstr ""
+
+msgid "Advanced Markdown options"
+msgstr ""
+
+msgid "Site index (/llms.txt)"
+msgstr ""
+
+msgid "Provide AI crawlers with a curated Markdown roadmap of your site."
+msgstr ""
+
+msgid "Included taxonomies"
+msgstr ""
+
+msgid "Max entries"
+msgstr ""
+
+msgid "Additional Markdown"
+msgstr ""
+
+msgid "Default: 3600 (1 hour). 0 disables caching."
+msgstr ""
+
+msgid "Markdown preview"
+msgstr ""
+
+msgid "/llms.txt preview"
 msgstr ""

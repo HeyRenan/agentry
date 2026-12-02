@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.1.1] - 2026-12-02
+
+### Changed
+- Reorganized **Settings -> Site to Agents** into 4 calm, domain-focused tabs (**Markdown**, **llms.txt**, **Permissions & Cache**, **Health Check**).
+- Moved the master Active/Paused switch and **Save changes** button into the persistent top bar, tucked low-level Markdown switches into a collapsible **Advanced Markdown options** drawer, paired Markdown and `/llms.txt` each with their own side-by-side live preview, and removed the heavy dark header preview box.
+
 ## [1.1.0] - 2026-12-02
 
 ### Added

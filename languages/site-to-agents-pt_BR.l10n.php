@@ -2,7 +2,7 @@
 
 return [
     'translation-revision-date' => '2026-12-01 17:38-0300',
-    'generator'                 => 'Site to Agents 1.1.0',
+    'generator'                 => 'Site to Agents 1.1.1',
     'plural-forms'              => 'nplurals=2; plural=(n > 1);',
     'language'                  => 'pt_BR',
     'messages'                  => [
@@ -169,5 +169,16 @@ return [
         'Optional. Lists public taxonomy archive links (e.g., Categories, Tags) inside /llms.txt.' => 'Opcional. Lista links públicos de taxonomias (ex.: Categorias, Tags) no /llms.txt.',
         'Additional /llms.txt Markdown'                                                  => 'Markdown adicional no /llms.txt',
         'Optional custom Markdown appended to the end of /llms.txt (docs, pricing, contact, external links).' => 'Markdown customizado opcional anexado ao fim do /llms.txt (docs, preços, contato, links externos).',
+        'Markdown pages'                                                                 => 'Páginas em Markdown',
+        'Serve clean Markdown instead of theme HTML for AI agents and .md URLs.'         => 'Entrega Markdown limpo no lugar do HTML do tema para agentes de IA e URLs .md.',
+        'Advanced Markdown options'                                                      => 'Opções avançadas do Markdown',
+        'Site index (/llms.txt)'                                                         => 'Índice do site (/llms.txt)',
+        'Provide AI crawlers with a curated Markdown roadmap of your site.'              => 'Ofereça aos crawlers de IA um mapa em Markdown do seu site.',
+        'Included taxonomies'                                                            => 'Taxonomias incluídas',
+        'Max entries'                                                                    => 'Máximo de entradas',
+        'Additional Markdown'                                                            => 'Markdown adicional',
+        'Default: 3600 (1 hour). 0 disables caching.'                                    => 'Padrão: 3600 (1 hora). 0 desativa o cache.',
+        'Markdown preview'                                                               => 'Prévia do Markdown',
+        '/llms.txt preview'                                                              => 'Prévia do /llms.txt',
     ],
 ];

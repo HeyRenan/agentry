@@ -4,7 +4,7 @@ Tags: ai agents, markdown, llms.txt, content-signal, llm
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 1.1.0
+Stable tag: 1.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -43,11 +43,14 @@ Site to Agents includes a built-in **Health Check** that simulates both a browse
 
 == Screenshots ==
 
-1. Settings -> Site to Agents with Markdown & /llms.txt publishing controls and live Markdown preview (page switcher and token-savings badge).
-2. Permissions & Cache tab with live Content-Signal HTTP header preview, endpoint options, and cache maintenance.
-3. Health Check tab verifying HTML, Accept: text/markdown negotiation, fallback URLs, and /llms.txt via live loopback HTTP.
+1. Markdown tab with post-type controls, collapsible advanced options, and live Markdown preview (page switcher and token-savings badge).
+2. llms.txt tab grouping site summary, taxonomies, entry cap, custom Markdown, and dedicated live /llms.txt preview.
+3. Permissions & Cache tab with Content-Signal controls, Cache TTL, JSON export/import, and reset actions.
 
 == Changelog ==
+
+= 1.1.1 =
+* Reorganized Settings -> Site to Agents into 4 clean, plug-and-play tabs (**Markdown**, **llms.txt**, **Permissions & Cache**, **Health Check**) with a persistent top Active switch and **Save changes** button, collapsible advanced Markdown options, and dedicated side-by-side live previews.
 
 = 1.1.0 =
 * Added **Included taxonomies (`/llms.txt`)** chip controls (Categories, Tags, public custom taxonomies) with automatic term cache invalidation.
