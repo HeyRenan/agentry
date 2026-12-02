@@ -152,17 +152,52 @@ final class AdminPage
         $notice = isset($_GET['sta_notice']) && is_string($_GET['sta_notice']) ? sanitize_key(wp_unslash($_GET['sta_notice'])) : '';
         $sample = $this->samplePreviewData($options);
         $homeUrl = home_url('/');
+        $isEnabled = !empty($options['enabled']);
         ?>
         <div class="wrap sta-admin">
-            <div class="sta-topbar">
-                <div>
-                    <h1><?php esc_html_e('Site to Agents', 'site-to-agents'); ?></h1>
-                    <p class="sta-subtitle"><?php esc_html_e('Serve clean Markdown and /llms.txt for AI crawlers and agents.', 'site-to-agents'); ?></p>
+            <header class="sta-masthead">
+                <div class="sta-masthead__top">
+                    <div class="sta-brand">
+                        <?php $this->renderBrandMark(); ?>
+                        <div class="sta-brand__text">
+                            <div class="sta-brand__row">
+                                <h1 class="sta-brand__title"><?php esc_html_e('Site to Agents', 'site-to-agents'); ?></h1>
+                                <span class="sta-version">v<?php echo esc_html(SITE_TO_AGENTS_VERSION); ?></span>
+                            </div>
+                            <p class="sta-brand__subtitle"><?php esc_html_e('Serve clean Markdown and /llms.txt for AI crawlers and agents.', 'site-to-agents'); ?></p>
+                        </div>
+                    </div>
+                    <div class="sta-masthead__actions">
+                        <span
+                            id="sta_status_pill"
+                            class="sta-status-pill <?php echo $isEnabled ? 'is-active' : 'is-paused'; ?>"
+                            data-label-active="<?php esc_attr_e('Active', 'site-to-agents'); ?>"
+                            data-label-paused="<?php esc_attr_e('Paused', 'site-to-agents'); ?>"
+                        >
+                            <span class="sta-status-pill__dot" aria-hidden="true"></span>
+                            <span class="sta-status-pill__label">
+                                <?php echo $isEnabled ? esc_html__('Active', 'site-to-agents') : esc_html__('Paused', 'site-to-agents'); ?>
+                            </span>
+                        </span>
+                        <a class="sta-btn-secondary" href="<?php echo esc_url(rtrim($homeUrl, '/') . '/llms.txt'); ?>" target="_blank" rel="noopener noreferrer">
+                            <?php esc_html_e('View /llms.txt', 'site-to-agents'); ?>
+                        </a>
+                    </div>
                 </div>
-                <a class="sta-btn-secondary" href="<?php echo esc_url(rtrim($homeUrl, '/') . '/llms.txt'); ?>" target="_blank" rel="noopener noreferrer">
-                    <?php esc_html_e('Open /llms.txt', 'site-to-agents'); ?> &#8599;
-                </a>
-            </div>
+
+                <nav class="sta-nav" role="tablist" aria-label="<?php esc_attr_e('Plugin sections', 'site-to-agents'); ?>">
+                    <button type="button" id="sta-nav-settings" class="sta-nav__tab" role="tab" data-nav="settings" aria-controls="sta-panel-settings" aria-selected="true">
+                        <?php esc_html_e('Settings', 'site-to-agents'); ?>
+                    </button>
+                    <button type="button" id="sta-nav-permissions" class="sta-nav__tab" role="tab" data-nav="permissions" aria-controls="sta-panel-permissions" aria-selected="false">
+                        <?php esc_html_e('Permissions & Cache', 'site-to-agents'); ?>
+                    </button>
+                    <button type="button" id="sta-nav-health" class="sta-nav__tab" role="tab" data-nav="health" aria-controls="sta-panel-health" aria-selected="false">
+                        <span><?php esc_html_e('Health Check', 'site-to-agents'); ?></span>
+                        <span id="sta_nav_health_badge" class="sta-nav__count" hidden></span>
+                    </button>
+                </nav>
+            </header>
             <hr class="wp-header-end">
 
             <?php if ($notice === 'reset') : ?>
@@ -175,65 +210,129 @@ final class AdminPage
                 </div>
             <?php endif; ?>
 
-            <div class="sta-grid">
-                <div class="sta-controls">
-                    <form id="site-to-agents-form" action="<?php echo esc_url(admin_url('options.php')); ?>" method="post">
-                        <?php
-                        settings_fields(self::OPTION_GROUP);
-                        $this->renderReadingSection($options);
-                        $this->renderAdvancedSection($options);
-                        ?>
+            <form id="site-to-agents-form" action="<?php echo esc_url(admin_url('options.php')); ?>" method="post">
+                <?php settings_fields(self::OPTION_GROUP); ?>
 
-                        <div class="sta-actions">
-                            <?php submit_button(__('Save changes', 'site-to-agents'), 'primary', 'submit', false); ?>
-                            <button
-                                type="submit"
-                                form="site-to-agents-reset-form"
-                                class="sta-btn-danger"
-                                data-confirm-reset="<?php esc_attr_e('Restore all Site to Agents settings to defaults?', 'site-to-agents'); ?>"
-                            >
-                                <?php esc_html_e('Reset to defaults', 'site-to-agents'); ?>
-                            </button>
+                <div id="sta-panel-settings" class="sta-nav-panel" role="tabpanel" aria-labelledby="sta-nav-settings" data-nav-panel="settings">
+                    <div class="sta-workspace">
+                        <div class="sta-sheet">
+                            <?php $this->renderGeneralSections($options); ?>
+                            <div class="sta-sheet__footer">
+                                <button type="submit" class="sta-btn-primary"><?php esc_html_e('Save changes', 'site-to-agents'); ?></button>
+                                <span class="sta-dirty" data-dirty-indicator hidden><?php esc_html_e('Unsaved changes', 'site-to-agents'); ?></span>
+                            </div>
                         </div>
-                    </form>
 
-                    <form id="site-to-agents-purge-form" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" method="post">
-                        <input type="hidden" name="action" value="<?php echo esc_attr(self::PURGE_ACTION); ?>">
-                        <?php wp_nonce_field(self::PURGE_ACTION); ?>
-                    </form>
-
-                    <form id="site-to-agents-reset-form" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" method="post">
-                        <input type="hidden" name="action" value="<?php echo esc_attr(self::RESET_ACTION); ?>">
-                        <?php wp_nonce_field(self::RESET_ACTION); ?>
-                    </form>
+                        <?php $this->renderPreviewColumn($sample, $homeUrl); ?>
+                    </div>
                 </div>
 
-                <?php $this->renderPreviewColumn($sample, $homeUrl); ?>
+                <div id="sta-panel-permissions" class="sta-nav-panel" role="tabpanel" aria-labelledby="sta-nav-permissions" data-nav-panel="permissions" hidden>
+                    <div class="sta-sheet sta-sheet--narrow">
+                        <?php $this->renderPermissionsSections($options); ?>
+                        <div class="sta-sheet__footer">
+                            <button type="submit" class="sta-btn-primary"><?php esc_html_e('Save changes', 'site-to-agents'); ?></button>
+                            <span class="sta-dirty" data-dirty-indicator hidden><?php esc_html_e('Unsaved changes', 'site-to-agents'); ?></span>
+                        </div>
+                    </div>
+                </div>
+            </form>
+
+            <div id="sta-panel-health" class="sta-nav-panel" role="tabpanel" aria-labelledby="sta-nav-health" data-nav-panel="health" hidden>
+                <?php $this->renderHealthPanel(); ?>
             </div>
+
+            <form id="site-to-agents-purge-form" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" method="post">
+                <input type="hidden" name="action" value="<?php echo esc_attr(self::PURGE_ACTION); ?>">
+                <?php wp_nonce_field(self::PURGE_ACTION); ?>
+            </form>
+
+            <form id="site-to-agents-reset-form" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" method="post">
+                <input type="hidden" name="action" value="<?php echo esc_attr(self::RESET_ACTION); ?>">
+                <?php wp_nonce_field(self::RESET_ACTION); ?>
+            </form>
         </div>
+        <?php
+    }
+
+    private function renderBrandMark(): void
+    {
+        ?>
+        <svg class="sta-brand__mark" viewBox="0 0 256 256" width="34" height="34" aria-hidden="true" focusable="false">
+            <rect width="256" height="256" rx="52" fill="#18352B"/>
+            <path d="M68 38h94l38 38v130a12 12 0 0 1-12 12H68a12 12 0 0 1-12-12V50a12 12 0 0 1 12-12z" fill="#F7F7F5"/>
+            <path d="M162 38l38 38h-26a12 12 0 0 1-12-12V38z" fill="#C8D3CE"/>
+            <g transform="translate(88 76)">
+                <rect x="20" y="0" width="12" height="68" rx="3" fill="#18352B"/>
+                <rect x="48" y="0" width="12" height="68" rx="3" fill="#18352B"/>
+                <rect x="0" y="16" width="80" height="11" rx="3" fill="#2D6F57"/>
+                <rect x="0" y="41" width="80" height="11" rx="3" fill="#18352B"/>
+            </g>
+            <rect x="82" y="166" width="92" height="8" rx="3" fill="#8A9691"/>
+            <rect x="82" y="184" width="64" height="8" rx="3" fill="#8A9691" fill-opacity="0.7"/>
+        </svg>
         <?php
     }
 
     /**
      * @param array<string, mixed> $options
      */
-    private function renderReadingSection(array $options): void
+    private function renderGeneralSections(array $options): void
     {
         $publicTypes = function_exists('get_post_types')
             ? get_post_types(['public' => true], 'objects')
             : [];
         $selectedTypes = is_array($options['post_types'] ?? null) ? $options['post_types'] : ['post', 'page'];
+        $isEnabled = !empty($options['enabled']);
         ?>
-        <section class="sta-card">
-            <h2><?php esc_html_e('Markdown & /llms.txt', 'site-to-agents'); ?></h2>
+        <section class="sta-section">
+            <div class="sta-section__head">
+                <h2><?php esc_html_e('Publishing', 'site-to-agents'); ?></h2>
+                <p><?php esc_html_e('Choose what Markdown endpoints this site exposes to AI readers.', 'site-to-agents'); ?></p>
+            </div>
 
-            <div class="sta-toggles sta-field">
+            <div class="sta-rows">
                 <?php
-                $this->renderToggle('enabled', __('Enable Site to Agents', 'site-to-agents'), !empty($options['enabled']), 'sta_enabled');
-                $this->renderToggle('markdown_enabled', __('Serve pages as Markdown', 'site-to-agents'), !empty($options['markdown_enabled']), 'sta_markdown_enabled');
-                $this->renderToggle('llms_txt_enabled', __('Publish /llms.txt index', 'site-to-agents'), !empty($options['llms_txt_enabled']), 'sta_llms_txt_enabled');
-                $this->renderToggle('respect_noindex', __('Skip private and noindex pages', 'site-to-agents'), !empty($options['respect_noindex']), 'sta_respect_noindex');
+                $this->renderToggleRow(
+                    'enabled',
+                    __('Enable Site to Agents', 'site-to-agents'),
+                    __('Serve Markdown and /llms.txt responses across this site.', 'site-to-agents'),
+                    $isEnabled,
+                    'sta_enabled'
+                );
                 ?>
+                <div class="sta-dependent<?php echo $isEnabled ? '' : ' is-disabled'; ?>" data-dependent-group="enabled">
+                    <?php
+                    $this->renderToggleRow(
+                        'markdown_enabled',
+                        __('Serve pages as Markdown', 'site-to-agents'),
+                        __('Respond with clean Markdown on Accept: text/markdown and .md URLs.', 'site-to-agents'),
+                        !empty($options['markdown_enabled']),
+                        'sta_markdown_enabled'
+                    );
+                    $this->renderToggleRow(
+                        'llms_txt_enabled',
+                        __('Publish /llms.txt index', 'site-to-agents'),
+                        __('Expose a curated Markdown map of your site at /llms.txt.', 'site-to-agents'),
+                        !empty($options['llms_txt_enabled']),
+                        'sta_llms_txt_enabled'
+                    );
+                    $this->renderToggleRow(
+                        'respect_noindex',
+                        __('Skip private and noindex pages', 'site-to-agents'),
+                        __('Respect password protection, per-post exclusions, and SEO noindex rules.', 'site-to-agents'),
+                        !empty($options['respect_noindex']),
+                        'sta_respect_noindex'
+                    );
+                    ?>
+                </div>
+            </div>
+        </section>
+
+        <section class="sta-section">
+            <div class="sta-section__head">
+                <h2><?php esc_html_e('Content & overview', 'site-to-agents'); ?></h2>
+                <p><?php esc_html_e('Customize your site introduction and which content types are included.', 'site-to-agents'); ?></p>
             </div>
 
             <div class="sta-field">
@@ -250,8 +349,8 @@ final class AdminPage
             </div>
 
             <fieldset class="sta-field sta-fieldset">
-                <legend class="sta-label"><?php esc_html_e('Post types', 'site-to-agents'); ?></legend>
-                <div class="sta-pills">
+                <legend class="sta-label"><?php esc_html_e('Included post types', 'site-to-agents'); ?></legend>
+                <div class="sta-chips">
                     <?php
                     if ($publicTypes === []) {
                         $publicTypes = [
@@ -265,13 +364,14 @@ final class AdminPage
                         }
                         $label = is_object($typeObj) && isset($typeObj->label) ? (string) $typeObj->label : ucfirst((string) $slug);
                         ?>
-                        <label class="sta-pill">
+                        <label class="sta-chip">
                             <input
                                 type="checkbox"
                                 name="<?php echo esc_attr(SITE_TO_AGENTS_OPTION . '[post_types][]'); ?>"
                                 value="<?php echo esc_attr((string) $slug); ?>"
                                 <?php checked(in_array((string) $slug, $selectedTypes, true)); ?>
                             >
+                            <span class="sta-chip__check" aria-hidden="true"></span>
                             <span><?php echo esc_html($label); ?></span>
                         </label>
                     <?php endforeach; ?>
@@ -284,100 +384,229 @@ final class AdminPage
     /**
      * @param array<string, mixed> $options
      */
-    private function renderAdvancedSection(array $options): void
+    private function renderPermissionsSections(array $options): void
     {
+        $signalsEnabled = !empty($options['content_signal_enabled']);
+        $signalHeader = DiscoveryHeaders::buildContentSignalHeader($options);
         ?>
-        <details class="sta-card sta-details">
-            <summary class="sta-details__summary">
-                <span><?php esc_html_e('Advanced settings', 'site-to-agents'); ?></span>
-                <span class="sta-details__chevron" aria-hidden="true"></span>
-            </summary>
+        <section class="sta-section">
+            <div class="sta-section__head">
+                <h2><?php esc_html_e('AI usage signals', 'site-to-agents'); ?></h2>
+                <p><?php esc_html_e('Declare AI usage preferences via Content-Signal HTTP headers without touching robots.txt.', 'site-to-agents'); ?></p>
+            </div>
 
-            <div class="sta-details__body">
-                <div class="sta-details__group">
-                    <h3><?php esc_html_e('Content-Signal', 'site-to-agents'); ?></h3>
-                    <div class="sta-toggles">
-                        <?php
-                        $this->renderToggle('content_signal_enabled', __('Send Content-Signal HTTP header', 'site-to-agents'), !empty($options['content_signal_enabled']), 'sta_content_signal_enabled');
-                        $this->renderSignalSwitch('signal_search', __('Allow AI search (search=yes)', 'site-to-agents'), (string) ($options['signal_search'] ?? 'yes') === 'yes');
-                        $this->renderSignalSwitch('signal_ai_input', __('Allow live AI citations (ai-input=yes)', 'site-to-agents'), (string) ($options['signal_ai_input'] ?? 'yes') === 'yes');
-                        $this->renderSignalSwitch('signal_ai_train', __('Allow model training (ai-train=yes)', 'site-to-agents'), (string) ($options['signal_ai_train'] ?? 'no') === 'yes');
-                        ?>
-                    </div>
-                </div>
+            <div class="sta-rows">
+                <?php
+                $this->renderToggleRow(
+                    'content_signal_enabled',
+                    __('Send Content-Signal HTTP header', 'site-to-agents'),
+                    __('Include machine-readable usage preferences on HTML and Markdown responses.', 'site-to-agents'),
+                    $signalsEnabled,
+                    'sta_content_signal_enabled'
+                );
+                ?>
+            </div>
 
-                <div class="sta-details__group">
-                    <h3><?php esc_html_e('Endpoints & output', 'site-to-agents'); ?></h3>
-                    <div class="sta-toggles">
-                        <?php
-                        $this->renderToggle('negotiation_enabled', __('Accept: text/markdown negotiation', 'site-to-agents'), !empty($options['negotiation_enabled']), 'sta_negotiation_enabled');
-                        $this->renderToggle('suffix_enabled', __('URL fallbacks (.md and ?format=md)', 'site-to-agents'), !empty($options['suffix_enabled']), 'sta_suffix_enabled');
-                        $this->renderToggle('include_frontmatter', __('Include YAML frontmatter', 'site-to-agents'), !empty($options['include_frontmatter']), 'sta_include_frontmatter');
-                        $this->renderToggle('strip_hidden', __('Strip hidden elements (display:none, aria-hidden)', 'site-to-agents'), !empty($options['strip_hidden']), 'sta_strip_hidden');
-                        $this->renderToggle('include_comments', __('Include approved comments (fenced UGC)', 'site-to-agents'), !empty($options['include_comments']), 'sta_include_comments');
-                        $this->renderToggle('llms_full_enabled', __('Publish /llms-full.txt', 'site-to-agents'), !empty($options['llms_full_enabled']), 'sta_llms_full_enabled');
-                        $this->renderToggle('discovery_headers', __('Discovery Link headers and alternate tag', 'site-to-agents'), !empty($options['discovery_headers']), 'sta_discovery_headers');
-                        ?>
-                    </div>
-                </div>
+            <div class="sta-code-strip">
+                <code
+                    id="sta_signal_preview"
+                    data-disabled-label="<?php esc_attr_e('Content-Signal header disabled', 'site-to-agents'); ?>"
+                ><?php
+                    echo $signalHeader !== ''
+                        ? esc_html('Content-Signal: ' . $signalHeader)
+                        : esc_html__('Content-Signal header disabled', 'site-to-agents');
+                ?></code>
+            </div>
 
-                <div class="sta-details__group">
-                    <h3><?php esc_html_e('Cache & backup', 'site-to-agents'); ?></h3>
-                    <div class="sta-two-col sta-field">
-                        <div>
-                            <label class="sta-label" for="sta_llms_max_items"><?php esc_html_e('Max /llms.txt entries', 'site-to-agents'); ?></label>
-                            <input
-                                type="number"
-                                id="sta_llms_max_items"
-                                class="sta-input sta-input--short"
-                                name="<?php echo esc_attr(SITE_TO_AGENTS_OPTION . '[llms_max_items]'); ?>"
-                                value="<?php echo esc_attr((string) ($options['llms_max_items'] ?? 50)); ?>"
-                                min="5"
-                                max="200"
-                                step="1"
-                            >
-                        </div>
-                        <div>
-                            <label class="sta-label" for="sta_cache_ttl"><?php esc_html_e('Cache TTL (seconds)', 'site-to-agents'); ?></label>
-                            <input
-                                type="number"
-                                id="sta_cache_ttl"
-                                class="sta-input sta-input--short"
-                                name="<?php echo esc_attr(SITE_TO_AGENTS_OPTION . '[cache_ttl]'); ?>"
-                                value="<?php echo esc_attr((string) ($options['cache_ttl'] ?? 3600)); ?>"
-                                min="0"
-                                max="86400"
-                                step="60"
-                            >
-                            <p class="sta-hint"><?php esc_html_e('0 disables caching.', 'site-to-agents'); ?></p>
-                        </div>
-                    </div>
+            <div class="sta-rows sta-dependent<?php echo $signalsEnabled ? '' : ' is-disabled'; ?>" data-dependent-group="signals">
+                <?php
+                $this->renderSignalRow(
+                    'signal_search',
+                    __('AI search indexing', 'site-to-agents'),
+                    __('Allow AI search engines to index and link to your content.', 'site-to-agents'),
+                    'search',
+                    (string) ($options['signal_search'] ?? 'yes') === 'yes'
+                );
+                $this->renderSignalRow(
+                    'signal_ai_input',
+                    __('Live answers and citations', 'site-to-agents'),
+                    __('Allow AI assistants to quote your pages in live answers.', 'site-to-agents'),
+                    'ai-input',
+                    (string) ($options['signal_ai_input'] ?? 'yes') === 'yes'
+                );
+                $this->renderSignalRow(
+                    'signal_ai_train',
+                    __('Model training', 'site-to-agents'),
+                    __('Allow your content to be used for training AI models.', 'site-to-agents'),
+                    'ai-train',
+                    (string) ($options['signal_ai_train'] ?? 'no') === 'yes'
+                );
+                ?>
+            </div>
+        </section>
 
-                    <div
-                        class="sta-transfer"
-                        data-transfer
-                        data-version="<?php echo esc_attr(SITE_TO_AGENTS_VERSION); ?>"
-                        data-msg-exported="<?php esc_attr_e('Settings exported to JSON.', 'site-to-agents'); ?>"
-                        data-msg-imported="<?php esc_attr_e('Settings loaded into preview. Click "Save changes" to apply.', 'site-to-agents'); ?>"
-                        data-msg-invalid="<?php esc_attr_e('Invalid Site to Agents JSON file.', 'site-to-agents'); ?>"
+        <section class="sta-section">
+            <div class="sta-section__head">
+                <h2><?php esc_html_e('Endpoints & formatting', 'site-to-agents'); ?></h2>
+                <p><?php esc_html_e('Control how agents discover Markdown versions and how HTML is converted.', 'site-to-agents'); ?></p>
+            </div>
+
+            <div class="sta-rows">
+                <?php
+                $this->renderToggleRow(
+                    'negotiation_enabled',
+                    __('Accept: text/markdown negotiation', 'site-to-agents'),
+                    __('Return Markdown directly on canonical URLs when requested by the Accept header.', 'site-to-agents'),
+                    !empty($options['negotiation_enabled']),
+                    'sta_negotiation_enabled'
+                );
+                $this->renderToggleRow(
+                    'suffix_enabled',
+                    __('URL fallbacks (.md and ?format=md)', 'site-to-agents'),
+                    __('Allow agents that do not customize headers to append .md or ?format=md.', 'site-to-agents'),
+                    !empty($options['suffix_enabled']),
+                    'sta_suffix_enabled'
+                );
+                $this->renderToggleRow(
+                    'include_frontmatter',
+                    __('Include YAML frontmatter', 'site-to-agents'),
+                    __('Prepend title, canonical URL, dates, author, and taxonomy metadata.', 'site-to-agents'),
+                    !empty($options['include_frontmatter']),
+                    'sta_include_frontmatter'
+                );
+                $this->renderToggleRow(
+                    'strip_hidden',
+                    __('Strip hidden elements', 'site-to-agents'),
+                    __('Remove display:none, aria-hidden, and HTML comments to block hidden prompts.', 'site-to-agents'),
+                    !empty($options['strip_hidden']),
+                    'sta_strip_hidden'
+                );
+                $this->renderToggleRow(
+                    'include_comments',
+                    __('Include approved comments', 'site-to-agents'),
+                    __('Append reader comments inside a fenced untrusted-UGC section.', 'site-to-agents'),
+                    !empty($options['include_comments']),
+                    'sta_include_comments'
+                );
+                $this->renderToggleRow(
+                    'llms_full_enabled',
+                    __('Publish /llms-full.txt', 'site-to-agents'),
+                    __('Serve a single combined Markdown document with all recent published posts.', 'site-to-agents'),
+                    !empty($options['llms_full_enabled']),
+                    'sta_llms_full_enabled'
+                );
+                $this->renderToggleRow(
+                    'discovery_headers',
+                    __('Discovery Link headers and alternate tag', 'site-to-agents'),
+                    __('Advertise /llms.txt and .md URLs via RFC 8288 Link headers and HTML head tags.', 'site-to-agents'),
+                    !empty($options['discovery_headers']),
+                    'sta_discovery_headers'
+                );
+                ?>
+            </div>
+        </section>
+
+        <section class="sta-section">
+            <div class="sta-section__head">
+                <h2><?php esc_html_e('Cache & maintenance', 'site-to-agents'); ?></h2>
+                <p><?php esc_html_e('Tune transient caching, export or import settings, or clear stored Markdown.', 'site-to-agents'); ?></p>
+            </div>
+
+            <div class="sta-two-col sta-field">
+                <div>
+                    <label class="sta-label" for="sta_llms_max_items"><?php esc_html_e('Max /llms.txt entries', 'site-to-agents'); ?></label>
+                    <input
+                        type="number"
+                        id="sta_llms_max_items"
+                        class="sta-input sta-input--short"
+                        name="<?php echo esc_attr(SITE_TO_AGENTS_OPTION . '[llms_max_items]'); ?>"
+                        value="<?php echo esc_attr((string) ($options['llms_max_items'] ?? 50)); ?>"
+                        min="5"
+                        max="200"
+                        step="1"
                     >
-                        <div class="sta-transfer__buttons">
-                            <button type="button" class="sta-btn-secondary" data-export-json>
-                                <?php esc_html_e('Export JSON', 'site-to-agents'); ?>
-                            </button>
-                            <button type="button" class="sta-btn-secondary" data-import-json>
-                                <?php esc_html_e('Import JSON', 'site-to-agents'); ?>
-                            </button>
-                            <button type="submit" form="site-to-agents-purge-form" class="sta-btn-secondary">
-                                <?php esc_html_e('Clear cache', 'site-to-agents'); ?>
-                            </button>
-                            <input type="file" accept="application/json,.json" data-import-file hidden>
-                        </div>
-                        <p class="sta-transfer__status" data-transfer-status hidden></p>
-                    </div>
+                </div>
+                <div>
+                    <label class="sta-label" for="sta_cache_ttl"><?php esc_html_e('Cache TTL (seconds)', 'site-to-agents'); ?></label>
+                    <input
+                        type="number"
+                        id="sta_cache_ttl"
+                        class="sta-input sta-input--short"
+                        name="<?php echo esc_attr(SITE_TO_AGENTS_OPTION . '[cache_ttl]'); ?>"
+                        value="<?php echo esc_attr((string) ($options['cache_ttl'] ?? 3600)); ?>"
+                        min="0"
+                        max="86400"
+                        step="60"
+                    >
+                    <p class="sta-hint"><?php esc_html_e('0 disables caching.', 'site-to-agents'); ?></p>
                 </div>
             </div>
-        </details>
+
+            <div
+                class="sta-maintenance"
+                data-transfer
+                data-version="<?php echo esc_attr(SITE_TO_AGENTS_VERSION); ?>"
+                data-msg-exported="<?php esc_attr_e('Settings exported to JSON.', 'site-to-agents'); ?>"
+                data-msg-imported="<?php esc_attr_e('Settings loaded into preview. Click "Save changes" to apply.', 'site-to-agents'); ?>"
+                data-msg-invalid="<?php esc_attr_e('Invalid Site to Agents JSON file.', 'site-to-agents'); ?>"
+            >
+                <div class="sta-maintenance__actions">
+                    <div class="sta-maintenance__group">
+                        <button type="submit" form="site-to-agents-purge-form" class="sta-btn-secondary">
+                            <?php esc_html_e('Clear cache', 'site-to-agents'); ?>
+                        </button>
+                        <button type="button" class="sta-btn-secondary" data-export-json>
+                            <?php esc_html_e('Export JSON', 'site-to-agents'); ?>
+                        </button>
+                        <button type="button" class="sta-btn-secondary" data-import-json>
+                            <?php esc_html_e('Import JSON', 'site-to-agents'); ?>
+                        </button>
+                        <input type="file" accept="application/json,.json" data-import-file hidden>
+                    </div>
+                    <button
+                        type="submit"
+                        form="site-to-agents-reset-form"
+                        class="sta-btn-ghost-danger"
+                        data-confirm-reset="<?php esc_attr_e('Restore all Site to Agents settings to defaults?', 'site-to-agents'); ?>"
+                    >
+                        <?php esc_html_e('Reset to defaults', 'site-to-agents'); ?>
+                    </button>
+                </div>
+                <p class="sta-transfer__status" data-transfer-status hidden></p>
+            </div>
+        </section>
+        <?php
+    }
+
+    private function renderHealthPanel(): void
+    {
+        ?>
+        <div class="sta-sheet sta-sheet--narrow">
+            <div class="sta-health-head">
+                <div>
+                    <h2><?php esc_html_e('Live endpoint diagnostics', 'site-to-agents'); ?></h2>
+                    <p><?php esc_html_e('Send real loopback HTTP requests to check content negotiation, fallbacks, and page-cache isolation.', 'site-to-agents'); ?></p>
+                </div>
+                <button type="button" id="sta_run_selftest" class="sta-btn-primary">
+                    <?php esc_html_e('Run check', 'site-to-agents'); ?>
+                </button>
+            </div>
+
+            <div id="sta_selftest_results" class="sta-health-body">
+                <div class="sta-health-empty">
+                    <p><?php esc_html_e('Test live responses for HTML, Markdown, and /llms.txt.', 'site-to-agents'); ?></p>
+                    <ul class="sta-health-checklist">
+                        <li><?php esc_html_e('Human visitors receive HTML', 'site-to-agents'); ?></li>
+                        <li><?php esc_html_e('Agents receive Markdown (Accept: text/markdown)', 'site-to-agents'); ?></li>
+                        <li><?php esc_html_e('Fallback endpoint (?format=md / .md)', 'site-to-agents'); ?></li>
+                        <li><?php esc_html_e('/llms.txt index availability', 'site-to-agents'); ?></li>
+                    </ul>
+                    <button type="button" class="sta-btn-secondary" data-run-selftest>
+                        <?php esc_html_e('Run check', 'site-to-agents'); ?>
+                    </button>
+                </div>
+            </div>
+        </div>
         <?php
     }
 
@@ -390,12 +619,8 @@ final class AdminPage
         $items = $sample['items'];
         ?>
         <aside class="sta-preview-col">
-            <div class="sta-inspector">
-                <div class="sta-inspector__head">
-                    <div class="sta-inspector__meta">
-                        <strong><?php esc_html_e('Preview', 'site-to-agents'); ?></strong>
-                        <span id="sta_inspector_badge" class="sta-badge"></span>
-                    </div>
+            <div class="sta-preview-sheet">
+                <div class="sta-preview-sheet__head">
                     <div class="sta-seg" role="tablist" aria-label="<?php esc_attr_e('Preview views', 'site-to-agents'); ?>">
                         <button type="button" id="sta-tab-markdown" class="sta-seg__btn" role="tab" data-tab="markdown" aria-controls="sta-panel-markdown" aria-selected="true">
                             <?php esc_html_e('Markdown', 'site-to-agents'); ?>
@@ -403,15 +628,16 @@ final class AdminPage
                         <button type="button" id="sta-tab-llms" class="sta-seg__btn" role="tab" data-tab="llms" aria-controls="sta-panel-llms" aria-selected="false">
                             <?php esc_html_e('llms.txt', 'site-to-agents'); ?>
                         </button>
-                        <button type="button" id="sta-tab-selftest" class="sta-seg__btn" role="tab" data-tab="selftest" aria-controls="sta-panel-selftest" aria-selected="false">
-                            <?php esc_html_e('Health', 'site-to-agents'); ?>
-                        </button>
+                    </div>
+                    <div class="sta-preview-metrics">
+                        <span id="sta_inspector_tokens" class="sta-token-count"></span>
+                        <span id="sta_inspector_savings" class="sta-savings-pill" hidden></span>
                     </div>
                 </div>
 
                 <div
                     id="sta_preview_root"
-                    class="sta-inspector__body"
+                    class="sta-preview-sheet__body"
                     data-home-url="<?php echo esc_url($homeUrl); ?>"
                     data-site-name="<?php echo esc_attr((string) get_bloginfo('name') ?: 'WordPress Site'); ?>"
                     data-site-desc="<?php echo esc_attr((string) get_bloginfo('description')); ?>"
@@ -429,7 +655,6 @@ final class AdminPage
                     data-msg-running="<?php esc_attr_e('Running loopback checks...', 'site-to-agents'); ?>"
                     data-msg-ready="<?php esc_attr_e('Ready for AI agents', 'site-to-agents'); ?>"
                     data-msg-needs-attention="<?php esc_attr_e('Needs attention', 'site-to-agents'); ?>"
-                    data-label-checks="<?php esc_attr_e('4 checks', 'site-to-agents'); ?>"
                     data-label-ok="<?php esc_attr_e('200 OK', 'site-to-agents'); ?>"
                     data-label-off="<?php esc_attr_e('Off', 'site-to-agents'); ?>"
                     data-label-copy="<?php esc_attr_e('Copy', 'site-to-agents'); ?>"
@@ -458,7 +683,7 @@ final class AdminPage
                                 </label>
                                 <button type="button" class="sta-tool-btn" data-copy-target="sta_preview_md_code"><?php esc_html_e('Copy', 'site-to-agents'); ?></button>
                                 <a id="sta_preview_md_open" class="sta-tool-link" href="<?php echo esc_url($sample['url']); ?>" target="_blank" rel="noopener noreferrer">
-                                    <?php esc_html_e('Open', 'site-to-agents'); ?> &#8599;
+                                    <?php esc_html_e('Open', 'site-to-agents'); ?>
                                 </a>
                             </div>
                         </div>
@@ -471,30 +696,11 @@ final class AdminPage
                             <div class="sta-endpoint-actions">
                                 <button type="button" class="sta-tool-btn" data-copy-target="sta_preview_llms_code"><?php esc_html_e('Copy', 'site-to-agents'); ?></button>
                                 <a class="sta-tool-link" href="<?php echo esc_url(rtrim($homeUrl, '/') . '/llms.txt'); ?>" target="_blank" rel="noopener noreferrer">
-                                    <?php esc_html_e('Open', 'site-to-agents'); ?> &#8599;
+                                    <?php esc_html_e('Open', 'site-to-agents'); ?>
                                 </a>
                             </div>
                         </div>
                         <pre id="sta_preview_llms_code" class="sta-doc-view"></pre>
-                    </div>
-
-                    <div id="sta-panel-selftest" class="sta-tab-panel" role="tabpanel" aria-labelledby="sta-tab-selftest" data-panel="selftest" hidden>
-                        <div class="sta-endpoint-bar">
-                            <code class="sta-endpoint-path">Loopback HTTP</code>
-                            <div class="sta-endpoint-actions">
-                                <button type="button" id="sta_run_selftest" class="sta-tool-btn">
-                                    <?php esc_html_e('Run check', 'site-to-agents'); ?>
-                                </button>
-                            </div>
-                        </div>
-                        <div id="sta_selftest_results" class="sta-health-body">
-                            <div class="sta-health-empty">
-                                <p><?php esc_html_e('Test live responses for HTML, Markdown, and /llms.txt.', 'site-to-agents'); ?></p>
-                                <button type="button" class="sta-btn-secondary" data-run-selftest>
-                                    <?php esc_html_e('Run check', 'site-to-agents'); ?>
-                                </button>
-                            </div>
-                        </div>
                     </div>
                 </div>
             </div>
@@ -644,45 +850,56 @@ final class AdminPage
         ];
     }
 
-    private function renderSignalSwitch(string $key, string $label, bool $checked): void
+    private function renderSignalRow(string $key, string $title, string $description, string $directive, bool $checked): void
     {
         $name = SITE_TO_AGENTS_OPTION . '[' . $key . ']';
         $id = 'sta_' . $key;
         ?>
-        <label class="sta-switch" for="<?php echo esc_attr($id); ?>">
-            <input type="hidden" name="<?php echo esc_attr($name); ?>" value="no">
-            <input
-                type="checkbox"
-                id="<?php echo esc_attr($id); ?>"
-                name="<?php echo esc_attr($name); ?>"
-                value="yes"
-                data-signal-switch="<?php echo esc_attr($key); ?>"
-                <?php checked($checked); ?>
-            >
-            <span class="sta-switch__track" aria-hidden="true"></span>
-            <span><?php echo esc_html($label); ?></span>
-        </label>
+        <div class="sta-row">
+            <label class="sta-row__info" for="<?php echo esc_attr($id); ?>">
+                <span class="sta-row__title">
+                    <?php echo esc_html($title); ?>
+                    <code class="sta-row__tag"><?php echo esc_html($directive); ?></code>
+                </span>
+                <span class="sta-row__desc"><?php echo esc_html($description); ?></span>
+            </label>
+            <label class="sta-switch" for="<?php echo esc_attr($id); ?>">
+                <input type="hidden" name="<?php echo esc_attr($name); ?>" value="no">
+                <input
+                    type="checkbox"
+                    id="<?php echo esc_attr($id); ?>"
+                    name="<?php echo esc_attr($name); ?>"
+                    value="yes"
+                    data-signal-switch="<?php echo esc_attr($key); ?>"
+                    <?php checked($checked); ?>
+                >
+                <span class="sta-switch__track" aria-hidden="true"></span>
+            </label>
+        </div>
         <?php
     }
 
-    private function renderToggle(string $key, string $label, bool $checked, ?string $id = null): void
+    private function renderToggleRow(string $key, string $title, string $description, bool $checked, string $id): void
     {
         $name = SITE_TO_AGENTS_OPTION . '[' . $key . ']';
         ?>
-        <label class="sta-switch">
-            <input type="hidden" name="<?php echo esc_attr($name); ?>" value="0">
-            <input
-                type="checkbox"
-                <?php if ($id !== null) : ?>
+        <div class="sta-row">
+            <label class="sta-row__info" for="<?php echo esc_attr($id); ?>">
+                <span class="sta-row__title"><?php echo esc_html($title); ?></span>
+                <span class="sta-row__desc"><?php echo esc_html($description); ?></span>
+            </label>
+            <label class="sta-switch" for="<?php echo esc_attr($id); ?>">
+                <input type="hidden" name="<?php echo esc_attr($name); ?>" value="0">
+                <input
+                    type="checkbox"
                     id="<?php echo esc_attr($id); ?>"
-                <?php endif; ?>
-                name="<?php echo esc_attr($name); ?>"
-                value="1"
-                <?php checked($checked); ?>
-            >
-            <span class="sta-switch__track" aria-hidden="true"></span>
-            <span><?php echo esc_html($label); ?></span>
-        </label>
+                    name="<?php echo esc_attr($name); ?>"
+                    value="1"
+                    <?php checked($checked); ?>
+                >
+                <span class="sta-switch__track" aria-hidden="true"></span>
+            </label>
+        </div>
         <?php
     }
 }

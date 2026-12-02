@@ -1,5 +1,7 @@
 # Site to Agents
 
+![Site to Agents](docs/banner.png)
+
 [![CI](https://github.com/HeyRenan/site-to-agents/actions/workflows/ci.yml/badge.svg)](https://github.com/HeyRenan/site-to-agents/actions/workflows/ci.yml)
 &nbsp;[![License: GPL v2+](https://img.shields.io/badge/license-GPL--2.0--or--later-blue.svg)](LICENSE)
 &nbsp;[![WordPress 6.7+](https://img.shields.io/badge/WordPress-6.7%2B-21759b.svg)](https://wordpress.org)

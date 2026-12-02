@@ -6,7 +6,11 @@
       return;
     }
 
-    const inspectorBadge = document.getElementById('sta_inspector_badge');
+    const tokenCountEl = document.getElementById('sta_inspector_tokens');
+    const savingsPillEl = document.getElementById('sta_inspector_savings');
+    const statusPill = document.getElementById('sta_status_pill');
+    const statusPillLabel = statusPill?.querySelector('.sta-status-pill__label');
+    const signalPreview = document.getElementById('sta_signal_preview');
     const mdCode = document.getElementById('sta_preview_md_code');
     const outlineToggle = document.getElementById('sta_preview_outline_toggle');
     const postSelect = document.getElementById('sta_preview_post_select');
@@ -14,9 +18,10 @@
     const llmsCode = document.getElementById('sta_preview_llms_code');
     const runSelfTestBtn = document.getElementById('sta_run_selftest');
     const selfTestResults = document.getElementById('sta_selftest_results');
+    const healthNavBadge = document.getElementById('sta_nav_health_badge');
+    const dirtyIndicators = document.querySelectorAll('[data-dirty-indicator]');
 
-    let activeTab = 'markdown';
-    let lastHealthBadge = null;
+    let activePreviewTab = 'markdown';
 
     const isChecked = (id) => Boolean(document.getElementById(id)?.checked);
     const setChecked = (key, value) => {
@@ -35,6 +40,57 @@
         el.checked = value === 'yes';
       }
     };
+
+    // Top-level navigation tabs
+    const navTabs = Array.from(document.querySelectorAll('.sta-nav__tab'));
+    const navPanels = Array.from(document.querySelectorAll('[data-nav-panel]'));
+    const NAV_STORAGE_KEY = 'sta_active_nav';
+
+    function activateNav(target, persist = true) {
+      if (!target || !navPanels.some((p) => p.getAttribute('data-nav-panel') === target)) {
+        return;
+      }
+      navTabs.forEach((tab) => {
+        tab.setAttribute('aria-selected', tab.getAttribute('data-nav') === target ? 'true' : 'false');
+      });
+      navPanels.forEach((panel) => {
+        panel.hidden = panel.getAttribute('data-nav-panel') !== target;
+      });
+      if (persist) {
+        try {
+          window.sessionStorage.setItem(NAV_STORAGE_KEY, target);
+        } catch (_) {}
+      }
+    }
+
+    navTabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => {
+        activateNav(tab.getAttribute('data-nav'));
+      });
+      tab.addEventListener('keydown', (event) => {
+        if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') {
+          return;
+        }
+        event.preventDefault();
+        const nextIndex = event.key === 'ArrowRight'
+          ? (index + 1) % navTabs.length
+          : (index - 1 + navTabs.length) % navTabs.length;
+        const nextTab = navTabs[nextIndex];
+        nextTab?.focus();
+        activateNav(nextTab?.getAttribute('data-nav'));
+      });
+    });
+
+    const hashTab = window.location.hash.replace(/^#/, '');
+    let savedTab = '';
+    try {
+      savedTab = window.sessionStorage.getItem(NAV_STORAGE_KEY) || '';
+    } catch (_) {}
+    if (hashTab && navPanels.some((p) => p.getAttribute('data-nav-panel') === hashTab)) {
+      activateNav(hashTab, false);
+    } else if (savedTab && navPanels.some((p) => p.getAttribute('data-nav-panel') === savedTab)) {
+      activateNav(savedTab, false);
+    }
 
     function buildLlmsPreview() {
       if (!isChecked('sta_enabled') || !isChecked('sta_llms_txt_enabled')) {
@@ -61,21 +117,59 @@
       return lines.join('\n');
     }
 
-    function updateBadge(mdTokenLabel) {
-      if (!inspectorBadge) {
-        return;
+    function syncDependentState() {
+      const enabled = isChecked('sta_enabled');
+      const signalsEnabled = isChecked('sta_content_signal_enabled');
+
+      document.querySelector('[data-dependent-group="enabled"]')?.classList.toggle('is-disabled', !enabled);
+      document.querySelector('[data-dependent-group="signals"]')?.classList.toggle('is-disabled', !signalsEnabled);
+
+      if (statusPill && statusPillLabel) {
+        statusPill.classList.toggle('is-active', enabled);
+        statusPill.classList.toggle('is-paused', !enabled);
+        statusPillLabel.textContent = enabled
+          ? (statusPill.dataset.labelActive || 'Active')
+          : (statusPill.dataset.labelPaused || 'Paused');
       }
+
+      if (signalPreview) {
+        if (!signalsEnabled) {
+          signalPreview.textContent = signalPreview.dataset.disabledLabel || 'Content-Signal header disabled';
+        } else {
+          const aiTrain = signalValue('signal_ai_train', 'no');
+          const search = signalValue('signal_search', 'yes');
+          const aiInput = signalValue('signal_ai_input', 'yes');
+          signalPreview.textContent = `Content-Signal: ai-train=${aiTrain}, search=${search}, ai-input=${aiInput}`;
+        }
+      }
+    }
+
+    function updateMetrics(approxTokens) {
       const enabled = isChecked('sta_enabled');
       const offLabel = previewRoot.dataset.labelOff || 'Off';
       const okLabel = previewRoot.dataset.labelOk || '200 OK';
-      const checksLabel = previewRoot.dataset.labelChecks || '4 checks';
+      const savings = Number(previewRoot.dataset.mdSavings || 0);
 
-      if (activeTab === 'markdown') {
-        inspectorBadge.textContent = mdTokenLabel;
-      } else if (activeTab === 'llms') {
-        inspectorBadge.textContent = enabled && isChecked('sta_llms_txt_enabled') ? okLabel : offLabel;
+      if (activePreviewTab === 'markdown') {
+        const mdActive = enabled && isChecked('sta_markdown_enabled');
+        if (tokenCountEl) {
+          tokenCountEl.textContent = mdActive ? `${approxTokens} tokens` : offLabel;
+        }
+        if (savingsPillEl) {
+          if (mdActive && savings >= 5) {
+            savingsPillEl.textContent = `-${savings}%`;
+            savingsPillEl.hidden = false;
+          } else {
+            savingsPillEl.hidden = true;
+          }
+        }
       } else {
-        inspectorBadge.textContent = lastHealthBadge || checksLabel;
+        if (tokenCountEl) {
+          tokenCountEl.textContent = enabled && isChecked('sta_llms_txt_enabled') ? okLabel : offLabel;
+        }
+        if (savingsPillEl) {
+          savingsPillEl.hidden = true;
+        }
       }
     }
 
@@ -84,9 +178,8 @@
       const mdEnabled = enabled && isChecked('sta_markdown_enabled');
       const withFm = isChecked('sta_include_frontmatter');
       const isOutline = Boolean(outlineToggle?.checked);
-      const offLabel = previewRoot.dataset.labelOff || 'Off';
 
-      let mdTokenLabel = offLabel;
+      let approx = 0;
       if (mdCode) {
         if (!mdEnabled) {
           mdCode.textContent = '# Markdown endpoints are currently disabled.';
@@ -95,9 +188,7 @@
             ? (withFm ? previewRoot.dataset.mdOutline : previewRoot.dataset.mdOutlineNofm) || ''
             : (withFm ? previewRoot.dataset.mdFull : previewRoot.dataset.mdNofm) || '';
           mdCode.textContent = text;
-          const approx = Math.max(1, Math.ceil(text.length / 4));
-          const savings = Number(previewRoot.dataset.mdSavings || 0);
-          mdTokenLabel = savings >= 5 ? `~${approx} tokens · -${savings}%` : `~${approx} tokens`;
+          approx = Math.max(1, Math.ceil(text.length / 4));
         }
       }
 
@@ -105,26 +196,27 @@
         llmsCode.textContent = buildLlmsPreview();
       }
 
-      updateBadge(mdTokenLabel);
+      syncDependentState();
+      updateMetrics(approx);
     }
 
-    const tabs = document.querySelectorAll('.sta-seg__btn');
-    const panels = document.querySelectorAll('.sta-tab-panel');
-    function activateTab(target) {
+    const segTabs = document.querySelectorAll('.sta-seg__btn');
+    const segPanels = document.querySelectorAll('.sta-tab-panel');
+    function activatePreviewTab(target) {
       if (!target) {
         return;
       }
-      activeTab = target;
-      tabs.forEach((t) => t.setAttribute('aria-selected', t.getAttribute('data-tab') === target ? 'true' : 'false'));
-      panels.forEach((p) => {
+      activePreviewTab = target;
+      segTabs.forEach((t) => t.setAttribute('aria-selected', t.getAttribute('data-tab') === target ? 'true' : 'false'));
+      segPanels.forEach((p) => {
         p.hidden = p.getAttribute('data-panel') !== target;
       });
       updatePreview();
     }
 
-    tabs.forEach((tab) => {
+    segTabs.forEach((tab) => {
       tab.addEventListener('click', () => {
-        activateTab(tab.getAttribute('data-tab'));
+        activatePreviewTab(tab.getAttribute('data-tab'));
       });
     });
 
@@ -147,8 +239,10 @@
         ? (previewRoot.dataset.msgReady || 'Ready for AI agents')
         : (previewRoot.dataset.msgNeedsAttention || 'Needs attention');
 
-      lastHealthBadge = `${passed}/${total}`;
-      updatePreview();
+      if (healthNavBadge) {
+        healthNavBadge.textContent = `${passed}/${total}`;
+        healthNavBadge.hidden = false;
+      }
 
       const summary = document.createElement('div');
       summary.className = 'sta-health-summary';
@@ -351,6 +445,9 @@
             }
           });
           updatePreview();
+          dirtyIndicators.forEach((el) => {
+            el.hidden = false;
+          });
           showStatus(transferWrap.getAttribute('data-msg-imported') || 'Settings loaded into preview. Click "Save changes" to apply.');
         } catch (_) {
           showStatus(invalidMsg, true);
@@ -368,8 +465,25 @@
       }
     });
 
-    form.addEventListener('input', updatePreview);
-    form.addEventListener('change', updatePreview);
+    const markDirty = () => {
+      dirtyIndicators.forEach((el) => {
+        el.hidden = false;
+      });
+    };
+
+    form.addEventListener('input', () => {
+      markDirty();
+      updatePreview();
+    });
+    form.addEventListener('change', () => {
+      markDirty();
+      updatePreview();
+    });
+    form.addEventListener('submit', () => {
+      dirtyIndicators.forEach((el) => {
+        el.hidden = true;
+      });
+    });
     outlineToggle?.addEventListener('change', updatePreview);
 
     postSelect?.addEventListener('change', async () => {

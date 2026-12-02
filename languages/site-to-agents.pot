@@ -311,3 +311,126 @@ msgstr ""
 
 msgid "Preview page"
 msgstr ""
+
+msgid "Active"
+msgstr ""
+
+msgid "Paused"
+msgstr ""
+
+msgid "View /llms.txt"
+msgstr ""
+
+msgid "Plugin sections"
+msgstr ""
+
+msgid "Permissions & Cache"
+msgstr ""
+
+msgid "Health Check"
+msgstr ""
+
+msgid "Unsaved changes"
+msgstr ""
+
+msgid "Publishing"
+msgstr ""
+
+msgid "Choose what Markdown endpoints this site exposes to AI readers."
+msgstr ""
+
+msgid "Serve Markdown and /llms.txt responses across this site."
+msgstr ""
+
+msgid "Respond with clean Markdown on Accept: text/markdown and .md URLs."
+msgstr ""
+
+msgid "Expose a curated Markdown map of your site at /llms.txt."
+msgstr ""
+
+msgid "Respect password protection, per-post exclusions, and SEO noindex rules."
+msgstr ""
+
+msgid "Content & overview"
+msgstr ""
+
+msgid "Customize your site introduction and which content types are included."
+msgstr ""
+
+msgid "Included post types"
+msgstr ""
+
+msgid "AI usage signals"
+msgstr ""
+
+msgid "Declare AI usage preferences via Content-Signal HTTP headers without touching robots.txt."
+msgstr ""
+
+msgid "Include machine-readable usage preferences on HTML and Markdown responses."
+msgstr ""
+
+msgid "Content-Signal header disabled"
+msgstr ""
+
+msgid "AI search indexing"
+msgstr ""
+
+msgid "Allow AI search engines to index and link to your content."
+msgstr ""
+
+msgid "Live answers and citations"
+msgstr ""
+
+msgid "Allow AI assistants to quote your pages in live answers."
+msgstr ""
+
+msgid "Model training"
+msgstr ""
+
+msgid "Allow your content to be used for training AI models."
+msgstr ""
+
+msgid "Endpoints & formatting"
+msgstr ""
+
+msgid "Control how agents discover Markdown versions and how HTML is converted."
+msgstr ""
+
+msgid "Return Markdown directly on canonical URLs when requested by the Accept header."
+msgstr ""
+
+msgid "Allow agents that do not customize headers to append .md or ?format=md."
+msgstr ""
+
+msgid "Prepend title, canonical URL, dates, author, and taxonomy metadata."
+msgstr ""
+
+msgid "Strip hidden elements"
+msgstr ""
+
+msgid "Remove display:none, aria-hidden, and HTML comments to block hidden prompts."
+msgstr ""
+
+msgid "Include approved comments"
+msgstr ""
+
+msgid "Append reader comments inside a fenced untrusted-UGC section."
+msgstr ""
+
+msgid "Serve a single combined Markdown document with all recent published posts."
+msgstr ""
+
+msgid "Advertise /llms.txt and .md URLs via RFC 8288 Link headers and HTML head tags."
+msgstr ""
+
+msgid "Cache & maintenance"
+msgstr ""
+
+msgid "Tune transient caching, export or import settings, or clear stored Markdown."
+msgstr ""
+
+msgid "Live endpoint diagnostics"
+msgstr ""
+
+msgid "Send real loopback HTTP requests to check content negotiation, fallbacks, and page-cache isolation."
+msgstr ""

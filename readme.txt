@@ -43,9 +43,9 @@ Site to Agents includes a built-in **Health Check** that simulates both a browse
 
 == Screenshots ==
 
-1. Settings -> Site to Agents with Markdown & /llms.txt controls and live Markdown preview (page switcher and token-savings badge).
-2. Live /llms.txt preview alongside expanded Advanced settings (Content-Signal, endpoints, and cache).
-3. Live loopback Health Check verifying HTML, Accept: text/markdown, fallback URLs, and /llms.txt.
+1. Settings -> Site to Agents with Markdown & /llms.txt publishing controls and live Markdown preview (page switcher and token-savings badge).
+2. Permissions & Cache tab with live Content-Signal HTTP header preview, endpoint options, and cache maintenance.
+3. Health Check tab verifying HTML, Accept: text/markdown negotiation, fallback URLs, and /llms.txt via live loopback HTTP.
 
 == Changelog ==
 
