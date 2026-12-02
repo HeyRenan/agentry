@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.0.2] - 2026-12-02
+
+### Fixed
+- Added `X-Robots-Tag: noindex` and RFC 8288 `Link: <canonical>; rel="canonical"` headers to alternate Markdown endpoints (`.md`, `?format=md`, `?view=outline`, `?section=...`) and `X-Robots-Tag: noindex` to `/llms.txt` and `/llms-full.txt` to prevent search engines from indexing raw Markdown, while keeping canonical URLs negotiated via `Accept: text/markdown` free of `noindex`.
+
 ## [1.0.1] - 2026-12-02
 
 ### Added

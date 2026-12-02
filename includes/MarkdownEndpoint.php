@@ -179,6 +179,11 @@ final class MarkdownEndpoint
             ? sanitize_text_field((string) wp_unslash($queryParams['section']))
             : '';
 
+        $isAlternateUrl = self::isAlternateUrlRequest($this->suffixMatched, $path, $queryParams);
+        $canonicalHeader = $isAlternateUrl
+            ? DiscoveryHeaders::buildCanonicalLinkHeader($this->resolveCanonicalHtmlUrl($path))
+            : '';
+
         if ($view === 'outline') {
             $markdown = HtmlToMarkdown::extractOutline($markdown);
         } elseif ($section !== '') {
@@ -187,6 +192,7 @@ final class MarkdownEndpoint
                 status_header(404);
                 header('Content-Type: text/markdown; charset=utf-8');
                 header('Vary: Accept');
+                header('X-Robots-Tag: noindex', true);
                 echo "# Section Not Found\n\nRequested section `" . esc_html($section) . "` does not exist on this page.\n";
                 exit;
             }
@@ -201,6 +207,12 @@ final class MarkdownEndpoint
             header('Vary: Accept');
             header('ETag: ' . $etag);
             header('X-Site-To-Agents: 1');
+            if ($isAlternateUrl) {
+                header('X-Robots-Tag: noindex', true);
+                if ($canonicalHeader !== '') {
+                    header('Link: ' . $canonicalHeader, false);
+                }
+            }
             exit;
         }
 
@@ -210,6 +222,12 @@ final class MarkdownEndpoint
         header('X-Markdown-Tokens: ' . $tokens);
         header('X-Site-To-Agents: 1');
         header('ETag: ' . $etag);
+        if ($isAlternateUrl) {
+            header('X-Robots-Tag: noindex', true);
+            if ($canonicalHeader !== '') {
+                header('Link: ' . $canonicalHeader, false);
+            }
+        }
 
         $signal = DiscoveryHeaders::buildContentSignalHeader($options);
         if ($signal !== '') {
@@ -297,6 +315,39 @@ final class MarkdownEndpoint
         }
 
         return false;
+    }
+
+    /**
+     * Determine whether the request targets an alternate URL (.md, ?format=md, ?view=outline, ?section=...)
+     * rather than content-negotiated Markdown on the canonical URL.
+     *
+     * @param array<string, mixed> $queryParams
+     */
+    public static function isAlternateUrlRequest(bool $suffixMatched, string $requestPath, array $queryParams): bool
+    {
+        if ($suffixMatched || str_ends_with(strtolower($requestPath), '.md')) {
+            return true;
+        }
+
+        $format = isset($queryParams['format']) && is_scalar($queryParams['format'])
+            ? strtolower(trim((string) $queryParams['format']))
+            : '';
+        if ($format === 'md' || $format === 'markdown') {
+            return true;
+        }
+
+        $view = isset($queryParams['view']) && is_scalar($queryParams['view'])
+            ? strtolower(trim((string) $queryParams['view']))
+            : '';
+        if ($view === 'outline') {
+            return true;
+        }
+
+        $section = isset($queryParams['section']) && is_scalar($queryParams['section'])
+            ? trim((string) $queryParams['section'])
+            : '';
+
+        return $section !== '';
     }
 
     /**
@@ -532,6 +583,34 @@ final class MarkdownEndpoint
         }
 
         return trim($document) . "\n";
+    }
+
+    private function resolveCanonicalHtmlUrl(string $requestPath): string
+    {
+        if (is_singular()) {
+            $post = get_queried_object();
+            if ($post instanceof \WP_Post) {
+                $permalink = get_permalink($post);
+                if (is_string($permalink) && $permalink !== '') {
+                    return $permalink;
+                }
+            }
+        }
+
+        if (is_front_page() || is_home()) {
+            return home_url('/');
+        }
+
+        if (is_archive()) {
+            $cleanPath = str_ends_with(strtolower($requestPath), '.md')
+                ? substr($requestPath, 0, -3) . '/'
+                : $requestPath;
+            $cleanPath = $cleanPath === '' ? '/' : $cleanPath;
+
+            return rtrim(home_url('/'), '/') . $cleanPath;
+        }
+
+        return '';
     }
 
     /**

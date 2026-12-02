@@ -248,6 +248,17 @@ sta_assert(
     'buildAlternateLinkHeader formats RFC 8288 header'
 );
 sta_assert(DiscoveryHeaders::buildAlternateLinkHeader('   ') === '', 'buildAlternateLinkHeader returns empty for blank URL');
+sta_assert(
+    DiscoveryHeaders::buildCanonicalLinkHeader('https://example.test/post/') === '<https://example.test/post/>; rel="canonical"',
+    'buildCanonicalLinkHeader formats RFC 8288 canonical header'
+);
+sta_assert(DiscoveryHeaders::buildCanonicalLinkHeader('   ') === '', 'buildCanonicalLinkHeader returns empty for blank URL');
+sta_assert(MarkdownEndpoint::isAlternateUrlRequest(false, '/post/', []) === false, 'canonical Accept negotiation is not marked as alternate URL');
+sta_assert(MarkdownEndpoint::isAlternateUrlRequest(true, '/post/', []) === true, 'suffixMatched marks request as alternate URL');
+sta_assert(MarkdownEndpoint::isAlternateUrlRequest(false, '/post.md', []) === true, '.md path marks request as alternate URL');
+sta_assert(MarkdownEndpoint::isAlternateUrlRequest(false, '/post/', ['format' => 'md']) === true, '?format=md marks request as alternate URL');
+sta_assert(MarkdownEndpoint::isAlternateUrlRequest(false, '/post/', ['view' => 'outline']) === true, '?view=outline marks request as alternate URL');
+sta_assert(MarkdownEndpoint::isAlternateUrlRequest(false, '/post/', ['section' => 'intro']) === true, '?section marks request as alternate URL');
 
 // PostMeta row action link
 $GLOBALS['sta_test_options'][SITE_TO_AGENTS_OPTION] = $defaults;

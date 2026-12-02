@@ -116,6 +116,19 @@ final class DiscoveryHeaders
     }
 
     /**
+     * Build RFC 8288 Link response header pointing alternate Markdown endpoints to the canonical HTML URL.
+     */
+    public static function buildCanonicalLinkHeader(string $canonicalUrl): string
+    {
+        $clean = trim($canonicalUrl);
+        if ($clean === '') {
+            return '';
+        }
+
+        return sprintf('<%s>; rel="canonical"', $clean);
+    }
+
+    /**
      * @param array<string, mixed> $options
      */
     private function currentAlternateUrl(array $options): string

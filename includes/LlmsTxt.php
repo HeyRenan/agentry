@@ -253,6 +253,7 @@ final class LlmsTxt
             status_header(304);
             header('ETag: ' . $etag);
             header('X-Site-To-Agents: 1');
+            header('X-Robots-Tag: noindex', true);
             exit;
         }
 
@@ -262,6 +263,7 @@ final class LlmsTxt
         header('X-Markdown-Tokens: ' . $tokens);
         header('X-Site-To-Agents: 1');
         header('ETag: ' . $etag);
+        header('X-Robots-Tag: noindex', true);
 
         $signal = DiscoveryHeaders::buildContentSignalHeader($options);
         if ($signal !== '') {
