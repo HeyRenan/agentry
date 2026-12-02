@@ -47,12 +47,11 @@
   );
 
   function buildMdUrl(permalink) {
+    if (!cfg.suffixEnabled) {
+      return '';
+    }
     if (!permalink) {
       return cfg.mdUrl || '';
-    }
-    if (!cfg.suffixEnabled) {
-      const sep = permalink.includes('?') ? '&' : '?';
-      return `${permalink}${sep}format=md`;
     }
     try {
       const parsed = new URL(permalink);
@@ -68,19 +67,49 @@
     }
   }
 
-  function estimateTokens(rawContent) {
-    if (typeof rawContent !== 'string' || rawContent.trim() === '') {
+  function estimateTokens(title, rawContent) {
+    const cleanTitle = typeof title === 'string' ? title.trim() : '';
+    const stripped = typeof rawContent === 'string'
+      ? rawContent
+          .replace(/<!--[\s\S]*?-->/g, ' ')
+          .replace(/<[^>]+>/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim()
+      : '';
+    const combined = [cleanTitle, stripped].filter(Boolean).join('\n\n');
+    if (!combined) {
       return Number(cfg.tokens || 0);
     }
-    const stripped = rawContent
-      .replace(/<!--[\s\S]*?-->/g, ' ')
-      .replace(/<[^>]+>/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim();
-    if (!stripped) {
-      return Number(cfg.tokens || 0);
+    return Math.max(1, Math.ceil(combined.length / 4));
+  }
+
+  async function copyToClipboard(text) {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch (_) {
+        // Fall through to execCommand fallback on HTTP / restricted contexts.
+      }
     }
-    return Math.max(1, Math.ceil(stripped.length / 4));
+
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '-9999px';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    let ok = false;
+    try {
+      ok = document.execCommand('copy');
+    } catch (_) {
+      ok = false;
+    }
+    ta.remove();
+    return ok;
   }
 
   function SiteToAgentsDocumentPanel() {
@@ -91,9 +120,11 @@
       return {
         status: editor.getEditedPostAttribute('status') || 'draft',
         password: editor.getEditedPostAttribute('password') || '',
+        title: editor.getEditedPostAttribute('title') || '',
         meta: editor.getEditedPostAttribute('meta') || {},
         permalink: editor.getPermalink() || '',
         content: editor.getEditedPostContent() || '',
+        isDirty: Boolean(editor.isEditedPostDirty()),
       };
     }, []);
 
@@ -120,22 +151,23 @@
       statusText = labels.statusExposed || 'Exposed as Markdown';
     }
 
-    const tokens = estimateTokens(postState.content);
-    const mdUrl = isPublished && !excluded && !hasPassword && !cfg.seoNoindex && cfg.markdownEnabled
-      ? buildMdUrl(postState.permalink)
-      : '';
+    const tokens = !postState.isDirty && Number(cfg.tokens) > 0
+      ? Number(cfg.tokens)
+      : estimateTokens(postState.title, postState.content);
+
+    const mdUrl =
+      isPublished && !excluded && !hasPassword && !cfg.seoNoindex && cfg.markdownEnabled && cfg.suffixEnabled
+        ? buildMdUrl(postState.permalink)
+        : '';
 
     const handleCopy = async () => {
       if (!mdUrl) {
         return;
       }
-      try {
-        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-          await navigator.clipboard.writeText(mdUrl);
-        }
+      if (await copyToClipboard(mdUrl)) {
         setCopied(true);
         window.setTimeout(() => setCopied(false), 1600);
-      } catch (_) {}
+      }
     };
 
     return el(

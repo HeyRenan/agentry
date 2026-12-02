@@ -153,7 +153,9 @@
         if (llmsEnabled) {
           lines.push(`Link: <${homeUrl}/llms.txt>; rel="describedby"; type="text/markdown"`);
         }
-        lines.push(`Link: <${homeUrl}${samplePath}>; rel="alternate"; type="text/markdown"`);
+        if (isChecked('sta_suffix_enabled')) {
+          lines.push(`Link: <${homeUrl}${samplePath}>; rel="alternate"; type="text/markdown"`);
+        }
       }
       lines.push('X-Site-To-Agents: 1');
       headersPreview.textContent = lines.join('\n');
@@ -433,6 +435,9 @@
         settings.signal_ai_train = signalValue('signal_ai_train', 'no');
         settings.signal_search = signalValue('signal_search', 'yes');
         settings.signal_ai_input = signalValue('signal_ai_input', 'yes');
+        settings.post_types = Array.from(
+          form.querySelectorAll('input[type="checkbox"][name$="[post_types][]"]:checked')
+        ).map((el) => el.value);
 
         const payload = {
           plugin: 'site-to-agents',
@@ -488,6 +493,12 @@
               setSignalValue(k, candidate[k]);
             }
           });
+          if (Array.isArray(candidate.post_types) && candidate.post_types.length > 0) {
+            const selected = new Set(candidate.post_types.map((v) => String(v)));
+            form.querySelectorAll('input[type="checkbox"][name$="[post_types][]"]').forEach((cb) => {
+              cb.checked = selected.has(cb.value);
+            });
+          }
           updatePreview();
           dirtyIndicators.forEach((el) => {
             el.hidden = false;
@@ -592,28 +603,39 @@
         const text = source.textContent || '';
         const defaultLabel = previewRoot.dataset.labelCopy || 'Copy';
         const copiedLabel = previewRoot.dataset.labelCopied || 'Copied';
-        try {
-          if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        let copied = false;
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          try {
             await navigator.clipboard.writeText(text);
-          } else {
-            const ta = document.createElement('textarea');
-            ta.value = text;
-            ta.setAttribute('readonly', '');
-            ta.style.position = 'fixed';
-            ta.style.opacity = '0';
-            document.body.appendChild(ta);
-            ta.select();
-            document.execCommand('copy');
-            ta.remove();
+            copied = true;
+          } catch (_) {
+            copied = false;
           }
+        }
+        if (!copied) {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.top = '-9999px';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          try {
+            copied = document.execCommand('copy');
+          } catch (_) {
+            copied = false;
+          }
+          ta.remove();
+        }
+        if (copied) {
           btn.textContent = copiedLabel;
           btn.classList.add('is-copied');
           window.setTimeout(() => {
             btn.textContent = defaultLabel;
             btn.classList.remove('is-copied');
           }, 1600);
-        } catch (_) {
-          // Ignore clipboard denial on restricted origins.
         }
       });
     });

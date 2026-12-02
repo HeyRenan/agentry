@@ -120,6 +120,10 @@ final class DiscoveryHeaders
      */
     private function currentAlternateUrl(array $options): string
     {
+        if (empty($options['suffix_enabled'])) {
+            return '';
+        }
+
         if (is_singular()) {
             $post = get_queried_object();
             if (!$post instanceof \WP_Post) {
@@ -137,16 +141,11 @@ final class DiscoveryHeaders
                 return '';
             }
 
-            return !empty($options['suffix_enabled'])
-                ? MarkdownEndpoint::markdownUrlFor($permalink)
-                : add_query_arg('format', 'md', $permalink);
+            return MarkdownEndpoint::markdownUrlFor($permalink);
         }
 
         if (is_front_page() || is_home()) {
-            $home = home_url('/');
-            return !empty($options['suffix_enabled'])
-                ? rtrim($home, '/') . '/index.md'
-                : add_query_arg('format', 'md', $home);
+            return rtrim(home_url('/'), '/') . '/index.md';
         }
 
         return '';

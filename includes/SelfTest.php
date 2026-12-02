@@ -33,7 +33,7 @@ final class SelfTest
         $responses = [
             'human_html'           => $this->probe($homeUrl, ['Accept' => 'text/html,application/xhtml+xml']),
             'markdown_negotiation' => $this->probe($sampleUrl, ['Accept' => 'text/markdown']),
-            'markdown_suffix'      => $this->probe(add_query_arg('format', 'md', $sampleUrl), ['Accept' => '*/*']),
+            'markdown_suffix'      => $this->probe(MarkdownEndpoint::markdownUrlFor($sampleUrl), ['Accept' => '*/*']),
             'llms_txt'             => $this->probe(rtrim($homeUrl, '/') . '/llms.txt', ['Accept' => 'text/markdown, text/plain']),
         ];
 
@@ -346,14 +346,25 @@ final class SelfTest
             $posts = get_posts([
                 'post_type'      => $postTypes,
                 'post_status'    => 'publish',
-                'posts_per_page' => 1,
+                'posts_per_page' => 15,
+                'orderby'        => 'modified',
+                'order'          => 'DESC',
                 'has_password'   => false,
                 'no_found_rows'  => true,
             ]);
-            if (is_array($posts) && isset($posts[0]) && $posts[0] instanceof \WP_Post) {
-                $url = get_permalink($posts[0]);
-                if (is_string($url) && $url !== '') {
-                    return $url;
+            if (is_array($posts)) {
+                $respectNoindex = !empty($options['respect_noindex']);
+                foreach ($posts as $post) {
+                    if (!$post instanceof \WP_Post || $post->post_password !== '') {
+                        continue;
+                    }
+                    if ($respectNoindex && Options::isPostNoindex((int) $post->ID)) {
+                        continue;
+                    }
+                    $url = get_permalink($post);
+                    if (is_string($url) && $url !== '') {
+                        return $url;
+                    }
                 }
             }
         }

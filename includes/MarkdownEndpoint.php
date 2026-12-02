@@ -90,7 +90,7 @@ final class MarkdownEndpoint
         }
 
         $allowedTypes = is_array($options['post_types'] ?? null) ? $options['post_types'] : ['post', 'page'];
-        $cleanSlug = trim($strippedPath, '/');
+        $cleanSlug = trim(rawurldecode($strippedPath), '/');
         if ($cleanSlug !== '' && function_exists('get_page_by_path')) {
             $found = get_page_by_path($cleanSlug, OBJECT, $allowedTypes);
             if ($found instanceof \WP_Post) {
@@ -515,7 +515,7 @@ final class MarkdownEndpoint
             }
             $linkUrl = !empty($options['suffix_enabled'])
                 ? self::markdownUrlFor($permalink)
-                : add_query_arg('format', 'md', $permalink);
+                : $permalink;
             $postTitle = html_entity_decode(wp_strip_all_tags((string) get_the_title($post)), ENT_QUOTES, 'UTF-8');
             $summary = self::postSummary($post);
 

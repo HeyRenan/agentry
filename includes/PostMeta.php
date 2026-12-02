@@ -43,7 +43,10 @@ final class PostMeta
                 'default'           => '',
                 'show_in_rest'      => true,
                 'sanitize_callback' => [self::class, 'sanitizeExcludeMeta'],
-                'auth_callback'     => static fn (bool $allowed, string $metaKey, int $postId): bool => current_user_can('edit_post', $postId),
+                'auth_callback'     => static function (bool $allowed, string $metaKey, mixed $postId): bool {
+                    $id = is_numeric($postId) ? (int) $postId : 0;
+                    return $id > 0 ? current_user_can('edit_post', $id) : current_user_can('edit_posts');
+                },
             ]);
         }
     }
@@ -208,7 +211,9 @@ final class PostMeta
 
         $statusTone = 'muted';
         $statusText = $labels['statusDraft'];
-        if ($excluded) {
+        if (empty($options['markdown_enabled'])) {
+            $statusText = $labels['statusDisabled'];
+        } elseif ($excluded) {
             $statusText = $labels['statusExcluded'];
         } elseif ($post->post_password !== '') {
             $statusTone = 'warn';
@@ -216,7 +221,7 @@ final class PostMeta
         } elseif ($seoNoindex) {
             $statusTone = 'warn';
             $statusText = $labels['statusNoindex'];
-        } elseif ($post->post_status === 'publish' && !empty($options['markdown_enabled'])) {
+        } elseif ($post->post_status === 'publish') {
             $statusTone = 'active';
             $statusText = $labels['statusExposed'];
         }
@@ -318,14 +323,16 @@ final class PostMeta
      */
     private function markdownUrlForPost(\WP_Post $post, array $options): string
     {
+        if (empty($options['suffix_enabled'])) {
+            return '';
+        }
+
         $permalink = get_permalink($post);
         if (!is_string($permalink) || $permalink === '') {
             return '';
         }
 
-        return !empty($options['suffix_enabled'])
-            ? MarkdownEndpoint::markdownUrlFor($permalink)
-            : add_query_arg('format', 'md', $permalink);
+        return MarkdownEndpoint::markdownUrlFor($permalink);
     }
 
     /**

@@ -112,6 +112,8 @@ sta_assert(Options::isPostNoindex(12) === true, 'detects Rank Math noindex');
 sta_assert(Options::isPostNoindex(13) === true, 'detects SEOPress noindex');
 sta_assert(Options::isPostNoindex(14) === true, 'detects AIOSEO noindex');
 sta_assert(Options::isPostNoindex(15) === false, 'clean post is indexable');
+sta_assert(Options::hasSeoNoindex(10) === false, 'hasSeoNoindex ignores _sta_exclude');
+sta_assert(Options::hasSeoNoindex(11) === true && Options::hasSeoNoindex(12) === true && Options::hasSeoNoindex(13) === true && Options::hasSeoNoindex(14) === true, 'hasSeoNoindex detects SEO plugins');
 
 // 3. HtmlToMarkdown conversion, security stripping, frontmatter, outline, sections
 $html = '
@@ -214,6 +216,8 @@ sta_assert(str_contains($postMdComments, 'untrusted-ugc') && str_contains($postM
 
 $archiveMd = MarkdownEndpoint::renderArchiveMarkdown('Blog', 'Latest posts', 'https://example.test/', [$post], $defaults);
 sta_assert(str_contains($archiveMd, '[Agent Guide](https://example.test/agent-guide.md)'), 'archive MD links to .md versions');
+$archiveMdNoSuffix = MarkdownEndpoint::renderArchiveMarkdown('Blog', 'Latest posts', 'https://example.test/', [$post], array_merge($defaults, ['suffix_enabled' => false]));
+sta_assert(!str_contains($archiveMdNoSuffix, '?format=md') && str_contains($archiveMdNoSuffix, '[Agent Guide](https://example.test/agent-guide/)'), 'archive MD falls back to canonical URL when suffix_enabled is false');
 
 $verboseHtml = '<div class="wrapper"><nav class="nav">Menu items here</nav><section class="card"><p>Short <strong>point</strong>.</p></section></div>';
 $cleanMd = '# Short point.' . "\n\n" . 'Short **point**.';
@@ -256,6 +260,10 @@ $protectedPost = new WP_Post(['ID' => 44, 'post_title' => 'Secret', 'post_status
 sta_assert(!isset($postMeta->addRowAction([], $protectedPost)['site_to_agents_md']), 'PostMeta::addRowAction skips password-protected posts');
 $excludedPost = new WP_Post(['ID' => 10, 'post_title' => 'Excluded', 'post_status' => 'publish', 'post_type' => 'post']);
 sta_assert(!isset($postMeta->addRowAction([], $excludedPost)['site_to_agents_md']), 'PostMeta::addRowAction skips noindex/excluded posts');
+
+$GLOBALS['sta_test_options'][SITE_TO_AGENTS_OPTION] = array_merge($defaults, ['suffix_enabled' => false]);
+sta_assert(!isset($postMeta->addRowAction([], $post)['site_to_agents_md']), 'PostMeta::addRowAction omits link when suffix_enabled is false');
+$GLOBALS['sta_test_options'][SITE_TO_AGENTS_OPTION] = $defaults;
 
 sta_assert(PostMeta::sanitizeExcludeMeta('1') === '1', 'sanitizeExcludeMeta accepts 1');
 sta_assert(PostMeta::sanitizeExcludeMeta(true) === '1', 'sanitizeExcludeMeta accepts true');

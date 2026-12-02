@@ -176,7 +176,7 @@ final class LlmsTxt
         $raw = get_posts([
             'post_type'      => $postTypes,
             'post_status'    => 'publish',
-            'posts_per_page' => $maxItems,
+            'posts_per_page' => min(250, $maxItems + 20),
             'orderby'        => 'modified',
             'order'          => 'DESC',
             'has_password'   => false,
@@ -196,6 +196,9 @@ final class LlmsTxt
                 continue;
             }
             $eligible[] = $post;
+            if (count($eligible) >= $maxItems) {
+                break;
+            }
         }
 
         return $eligible;
