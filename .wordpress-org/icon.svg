@@ -1,14 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
-  <rect width="256" height="256" rx="52" fill="#18352B"/>
-  <path d="M68 38h94l38 38v130a12 12 0 0 1-12 12H68a12 12 0 0 1-12-12V50a12 12 0 0 1 12-12z" fill="#F7F7F5"/>
-  <path d="M162 38l38 38h-26a12 12 0 0 1-12-12V38z" fill="#C8D3CE"/>
-  <path d="M162 38l38 38h-38V38z" fill="none" stroke="#18352B" stroke-opacity="0.16" stroke-width="1.5"/>
-  <g transform="translate(88 76)">
-    <rect x="20" y="0" width="12" height="68" rx="3" fill="#18352B"/>
-    <rect x="48" y="0" width="12" height="68" rx="3" fill="#18352B"/>
-    <rect x="0" y="16" width="80" height="11" rx="3" fill="#2D6F57"/>
-    <rect x="0" y="41" width="80" height="11" rx="3" fill="#18352B"/>
-  </g>
-  <rect x="82" y="166" width="92" height="8" rx="3" fill="#8A9691"/>
-  <rect x="82" y="184" width="64" height="8" rx="3" fill="#8A9691" fill-opacity="0.7"/>
+  <rect x="2" y="2" width="252" height="252" rx="54" fill="#09090B" stroke="#27272A" stroke-width="4"/>
+  <path d="M44 180V76h26l30 52 30-52h26v104h-24v-62l-26 44h-12l-26-44v62H44z" fill="#FAFAFA"/>
+  <path d="M170 84h24l18 44-18 44h-24l18-44-18-44z" fill="#3B82F6"/>
 </svg>

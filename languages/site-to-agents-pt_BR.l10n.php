@@ -148,5 +148,7 @@ return [
         'Tune transient caching, export or import settings, or clear stored Markdown.'   => 'Ajuste o cache por transients, exporte/importe configurações ou limpe os arquivos salvos.',
         'Live endpoint diagnostics'                                                      => 'Diagnóstico dos endpoints ao vivo',
         'Send real loopback HTTP requests to check content negotiation, fallbacks, and page-cache isolation.' => 'Envia requisições loopback reais para validar negociação Accept, fallbacks e isolamento de cache.',
+        'Response headers preview'                                                       => 'Prévia dos headers de resposta',
+        'Simulated HTTP headers for an AI agent request.'                                => 'Headers HTTP simulados para uma requisição de agente de IA.',
     ],
 ];

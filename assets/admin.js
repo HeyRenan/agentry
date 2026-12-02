@@ -11,6 +11,7 @@
     const statusPill = document.getElementById('sta_status_pill');
     const statusPillLabel = statusPill?.querySelector('.sta-status-pill__label');
     const signalPreview = document.getElementById('sta_signal_preview');
+    const headersPreview = document.getElementById('sta_headers_preview');
     const mdCode = document.getElementById('sta_preview_md_code');
     const outlineToggle = document.getElementById('sta_preview_outline_toggle');
     const postSelect = document.getElementById('sta_preview_post_select');
@@ -117,6 +118,47 @@
       return lines.join('\n');
     }
 
+    function updateHeadersPreview() {
+      if (!headersPreview) {
+        return;
+      }
+      const enabled = isChecked('sta_enabled');
+      const mdEnabled = enabled && isChecked('sta_markdown_enabled');
+      const signalsEnabled = enabled && isChecked('sta_content_signal_enabled');
+      const discoveryEnabled = enabled && isChecked('sta_discovery_headers');
+      const llmsEnabled = enabled && isChecked('sta_llms_txt_enabled');
+      const homeUrl = (previewRoot.dataset.homeUrl || 'https://example.com/').replace(/\/+$/, '');
+      const samplePath = headersPreview.dataset.samplePath || '/sample.md';
+
+      if (!mdEnabled) {
+        headersPreview.textContent = [
+          'HTTP/1.1 200 OK',
+          'Content-Type: text/html; charset=UTF-8',
+          ...(signalsEnabled
+            ? [`Content-Signal: ai-train=${signalValue('signal_ai_train', 'no')}, search=${signalValue('signal_search', 'yes')}, ai-input=${signalValue('signal_ai_input', 'yes')}`]
+            : []),
+        ].join('\n');
+        return;
+      }
+
+      const lines = [
+        'HTTP/1.1 200 OK',
+        'Content-Type: text/markdown; charset=utf-8',
+        'Vary: Accept',
+      ];
+      if (signalsEnabled) {
+        lines.push(`Content-Signal: ai-train=${signalValue('signal_ai_train', 'no')}, search=${signalValue('signal_search', 'yes')}, ai-input=${signalValue('signal_ai_input', 'yes')}`);
+      }
+      if (discoveryEnabled) {
+        if (llmsEnabled) {
+          lines.push(`Link: <${homeUrl}/llms.txt>; rel="describedby"; type="text/markdown"`);
+        }
+        lines.push(`Link: <${homeUrl}${samplePath}>; rel="alternate"; type="text/markdown"`);
+      }
+      lines.push('X-Site-To-Agents: 1');
+      headersPreview.textContent = lines.join('\n');
+    }
+
     function syncDependentState() {
       const enabled = isChecked('sta_enabled');
       const signalsEnabled = isChecked('sta_content_signal_enabled');
@@ -142,6 +184,8 @@
           signalPreview.textContent = `Content-Signal: ai-train=${aiTrain}, search=${search}, ai-input=${aiInput}`;
         }
       }
+
+      updateHeadersPreview();
     }
 
     function updateMetrics(approxTokens) {
@@ -522,6 +566,9 @@
         previewRoot.dataset.mdOutline = d.outline || '';
         previewRoot.dataset.mdOutlineNofm = d.outline_no_fm || '';
         previewRoot.dataset.mdSavings = String(d.savings || 0);
+        if (headersPreview && d.path) {
+          headersPreview.dataset.samplePath = d.path;
+        }
         if (mdOpenLink && d.url) {
           mdOpenLink.href = d.url;
         }

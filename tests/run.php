@@ -300,6 +300,7 @@ sta_assert(
     && str_contains($adminHtml, 'id="sta-nav-health"')
     && str_contains($adminHtml, 'id="sta_status_pill"')
     && str_contains($adminHtml, 'id="sta_signal_preview"')
+    && str_contains($adminHtml, 'id="sta_headers_preview"')
     && str_contains($adminHtml, 'id="sta_inspector_tokens"')
     && str_contains($adminHtml, 'id="sta_inspector_savings"')
     && str_contains($adminHtml, 'id="sta-tab-markdown"')

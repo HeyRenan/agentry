@@ -434,3 +434,9 @@ msgstr ""
 
 msgid "Send real loopback HTTP requests to check content negotiation, fallbacks, and page-cache isolation."
 msgstr ""
+
+msgid "Response headers preview"
+msgstr ""
+
+msgid "Simulated HTTP headers for an AI agent request."
+msgstr ""
