@@ -2,7 +2,7 @@
 
 return [
     'translation-revision-date' => '2026-12-01 17:38-0300',
-    'generator'                 => 'Site to Agents 1.0.4',
+    'generator'                 => 'Site to Agents 1.1.0',
     'plural-forms'              => 'nplurals=2; plural=(n > 1);',
     'language'                  => 'pt_BR',
     'messages'                  => [
@@ -163,5 +163,11 @@ return [
         'tokens'                                                                         => 'tokens',
         '/llms.txt is served by another plugin or a static file instead of Site to Agents.' => '/llms.txt está sendo servido por outro plugin ou arquivo estático em vez do Site to Agents.',
         'Disable /llms.txt in Site to Agents to keep the existing file (e.g., Yoast SEO), or remove the static /llms.txt file and disable the other plugin feature.' => 'Desative /llms.txt no Site to Agents para manter o arquivo atual (ex.: Yoast SEO), ou remova o arquivo estático /llms.txt e desative o recurso no outro plugin.',
+        'Included taxonomies (/llms.txt)'                                                => 'Taxonomias incluídas (/llms.txt)',
+        'Categories'                                                                     => 'Categorias',
+        'Tags'                                                                           => 'Tags',
+        'Optional. Lists public taxonomy archive links (e.g., Categories, Tags) inside /llms.txt.' => 'Opcional. Lista links públicos de taxonomias (ex.: Categorias, Tags) no /llms.txt.',
+        'Additional /llms.txt Markdown'                                                  => 'Markdown adicional no /llms.txt',
+        'Optional custom Markdown appended to the end of /llms.txt (docs, pricing, contact, external links).' => 'Markdown customizado opcional anexado ao fim do /llms.txt (docs, preços, contato, links externos).',
     ],
 ];

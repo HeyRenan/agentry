@@ -454,6 +454,12 @@
   resize: vertical;
 }
 
+.sta-admin .sta-textarea--code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
 .sta-admin .sta-input:focus-visible,
 .sta-admin .sta-textarea:focus-visible {
   outline: 2px solid var(--sta-accent);

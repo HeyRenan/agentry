@@ -13,6 +13,9 @@ final class LlmsTxt
     public function register(): void
     {
         add_action('parse_request', [$this, 'handleLlmsRequest'], 0);
+        add_action('created_term', [Options::class, 'invalidateLlmsCache']);
+        add_action('edited_term', [Options::class, 'invalidateLlmsCache']);
+        add_action('delete_term', [Options::class, 'invalidateLlmsCache']);
     }
 
     public function handleLlmsRequest(\WP $wp): void
@@ -53,7 +56,8 @@ final class LlmsTxt
             $output = self::buildFull($options, $posts, $siteMeta);
         } else {
             $grouped = $this->groupPostsByType($posts);
-            $output = self::buildIndex($options, $grouped, $siteMeta);
+            $taxonomyGroups = $this->queryEligibleTaxonomies($options);
+            $output = self::buildIndex($options, $grouped, $siteMeta, $taxonomyGroups);
         }
 
         if ($ttl > 0) {
@@ -69,8 +73,14 @@ final class LlmsTxt
      * @param array<string, mixed> $options
      * @param array<string, array{label: string, posts: array<int, \WP_Post>}> $groupedPosts
      * @param array{name?: string, description?: string, home_url?: string} $siteMeta
+     * @param array<int, array{label: string, terms: array<int, array{name: string, url: string, description: string}>}> $taxonomyGroups
      */
-    public static function buildIndex(array $options, array $groupedPosts, array $siteMeta): string
+    public static function buildIndex(
+        array $options,
+        array $groupedPosts,
+        array $siteMeta,
+        array $taxonomyGroups = []
+    ): string
     {
         $siteName = trim((string) ($siteMeta['name'] ?? '')) ?: 'WordPress Site';
         $homeUrl = rtrim((string) ($siteMeta['home_url'] ?? '/'), '/');
@@ -123,6 +133,38 @@ final class LlmsTxt
                 $lines[] = $entry;
             }
 
+            $lines[] = '';
+        }
+
+        foreach ($taxonomyGroups as $taxGroup) {
+            $terms = $taxGroup['terms'] ?? [];
+            if ($terms === []) {
+                continue;
+            }
+            $label = trim((string) ($taxGroup['label'] ?? 'Topics'));
+            $lines[] = '## ' . $label;
+            $lines[] = '';
+
+            foreach ($terms as $term) {
+                $name = trim((string) ($term['name'] ?? ''));
+                $url = trim((string) ($term['url'] ?? ''));
+                if ($url === '') {
+                    continue;
+                }
+                $desc = trim((string) ($term['description'] ?? ''));
+                $entry = sprintf('- [%s](%s)', $name !== '' ? $name : $url, $url);
+                if ($desc !== '') {
+                    $entry .= ': ' . $desc;
+                }
+                $lines[] = $entry;
+            }
+
+            $lines[] = '';
+        }
+
+        $extraMarkdown = trim((string) ($options['llms_extra_markdown'] ?? ''));
+        if ($extraMarkdown !== '') {
+            $lines[] = $extraMarkdown;
             $lines[] = '';
         }
 
@@ -202,6 +244,74 @@ final class LlmsTxt
         }
 
         return $eligible;
+    }
+
+    /**
+     * @param array<string, mixed> $options
+     * @return array<int, array{label: string, terms: array<int, array{name: string, url: string, description: string}>}>
+     */
+    private function queryEligibleTaxonomies(array $options): array
+    {
+        $taxonomies = is_array($options['llms_taxonomies'] ?? null) ? $options['llms_taxonomies'] : [];
+        if ($taxonomies === [] || !function_exists('get_terms') || !function_exists('get_term_link')) {
+            return [];
+        }
+
+        $maxItems = max(5, min(200, (int) ($options['llms_max_items'] ?? 50)));
+        $groups = [];
+
+        foreach ($taxonomies as $taxonomy) {
+            if (!is_string($taxonomy) || $taxonomy === '' || $taxonomy === 'post_format') {
+                continue;
+            }
+
+            $terms = get_terms([
+                'taxonomy'   => $taxonomy,
+                'hide_empty' => true,
+                'number'     => $maxItems,
+                'orderby'    => 'count',
+                'order'      => 'DESC',
+            ]);
+            if (is_wp_error($terms) || !is_array($terms) || $terms === []) {
+                continue;
+            }
+
+            $taxObj = function_exists('get_taxonomy') ? get_taxonomy($taxonomy) : null;
+            $label = ($taxObj && isset($taxObj->labels->name))
+                ? (string) $taxObj->labels->name
+                : ucfirst($taxonomy);
+
+            $termItems = [];
+            foreach ($terms as $term) {
+                if (!is_object($term)) {
+                    continue;
+                }
+                $termUrl = get_term_link($term, $taxonomy);
+                if (is_wp_error($termUrl) || !is_string($termUrl) || $termUrl === '') {
+                    continue;
+                }
+                $name = html_entity_decode(wp_strip_all_tags((string) ($term->name ?? '')), ENT_QUOTES, 'UTF-8');
+                $cleanDesc = wp_strip_all_tags(strip_shortcodes((string) ($term->description ?? '')), true);
+                if (mb_strlen($cleanDesc) > 140) {
+                    $cleanDesc = rtrim(mb_substr($cleanDesc, 0, 137)) . '...';
+                }
+
+                $termItems[] = [
+                    'name'        => $name,
+                    'url'         => $termUrl,
+                    'description' => $cleanDesc,
+                ];
+            }
+
+            if ($termItems !== []) {
+                $groups[] = [
+                    'label' => $label,
+                    'terms' => $termItems,
+                ];
+            }
+        }
+
+        return $groups;
     }
 
     /**

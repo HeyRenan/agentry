@@ -34,6 +34,8 @@ final class Options
             'llms_full_enabled'      => false,
             'llms_intro'             => '',
             'llms_max_items'         => 50,
+            'llms_taxonomies'        => [],
+            'llms_extra_markdown'    => '',
             'content_signal_enabled' => true,
             'signal_ai_train'        => 'no',
             'signal_search'          => 'yes',
@@ -94,6 +96,8 @@ final class Options
             'llms_full_enabled'      => self::sanitizeBool($input, 'llms_full_enabled', (bool) $defaults['llms_full_enabled']),
             'llms_intro'             => self::sanitizeTextarea($input['llms_intro'] ?? null, 500),
             'llms_max_items'         => self::clampInt($input['llms_max_items'] ?? null, 5, 200, (int) $defaults['llms_max_items']),
+            'llms_taxonomies'        => self::sanitizeTaxonomies($input['llms_taxonomies'] ?? null),
+            'llms_extra_markdown'    => self::sanitizeTextarea($input['llms_extra_markdown'] ?? null, 4000),
             'content_signal_enabled' => self::sanitizeBool($input, 'content_signal_enabled', (bool) $defaults['content_signal_enabled']),
             'signal_ai_train'        => self::sanitizeEnum($input['signal_ai_train'] ?? null, self::SIGNAL_VALUES, (string) $defaults['signal_ai_train']),
             'signal_search'          => self::sanitizeEnum($input['signal_search'] ?? null, self::SIGNAL_VALUES, (string) $defaults['signal_search']),
@@ -152,6 +156,13 @@ final class Options
 
         if (function_exists('delete_transient')) {
             delete_transient(self::postCacheKey($postId));
+            self::invalidateLlmsCache();
+        }
+    }
+
+    public static function invalidateLlmsCache(): void
+    {
+        if (function_exists('delete_transient')) {
             delete_transient(self::llmsCacheKey(false));
             delete_transient(self::llmsCacheKey(true));
         }
@@ -299,6 +310,36 @@ final class Options
         }
 
         return $clean !== [] ? array_values($clean) : ['post', 'page'];
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private static function sanitizeTaxonomies(mixed $value): array
+    {
+        if (!is_array($value)) {
+            return [];
+        }
+
+        $allowed = function_exists('get_taxonomies')
+            ? array_keys(get_taxonomies(['public' => true], 'names'))
+            : ['category', 'post_tag'];
+
+        $clean = [];
+        foreach ($value as $item) {
+            if (!is_scalar($item)) {
+                continue;
+            }
+            $key = sanitize_key((string) $item);
+            if ($key === '' || $key === 'post_format') {
+                continue;
+            }
+            if ($allowed === [] || in_array($key, $allowed, true)) {
+                $clean[$key] = $key;
+            }
+        }
+
+        return array_values($clean);
     }
 
     private static function scalarString(mixed $value): string

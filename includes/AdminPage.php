@@ -287,6 +287,10 @@ final class AdminPage
             ? get_post_types(['public' => true], 'objects')
             : [];
         $selectedTypes = is_array($options['post_types'] ?? null) ? $options['post_types'] : ['post', 'page'];
+        $publicTaxonomies = function_exists('get_taxonomies')
+            ? get_taxonomies(['public' => true], 'objects')
+            : [];
+        $selectedTaxonomies = is_array($options['llms_taxonomies'] ?? null) ? $options['llms_taxonomies'] : [];
         $isEnabled = !empty($options['enabled']);
         ?>
         <section class="sta-section">
@@ -381,6 +385,53 @@ final class AdminPage
                     <?php endforeach; ?>
                 </div>
             </fieldset>
+
+            <fieldset class="sta-field sta-fieldset">
+                <legend class="sta-label"><?php esc_html_e('Included taxonomies (/llms.txt)', 'site-to-agents'); ?></legend>
+                <input type="hidden" name="<?php echo esc_attr(SITE_TO_AGENTS_OPTION . '[llms_taxonomies][]'); ?>" value="">
+                <div class="sta-chips">
+                    <?php
+                    if ($publicTaxonomies === []) {
+                        $publicTaxonomies = [
+                            'category' => (object) ['label' => __('Categories', 'site-to-agents')],
+                            'post_tag' => (object) ['label' => __('Tags', 'site-to-agents')],
+                        ];
+                    }
+                    foreach ($publicTaxonomies as $slug => $taxObj) :
+                        if ($slug === 'post_format') {
+                            continue;
+                        }
+                        $label = is_object($taxObj) && isset($taxObj->label)
+                            ? (string) $taxObj->label
+                            : (is_object($taxObj) && isset($taxObj->labels->name) ? (string) $taxObj->labels->name : ucfirst((string) $slug));
+                        ?>
+                        <label class="sta-chip">
+                            <input
+                                type="checkbox"
+                                name="<?php echo esc_attr(SITE_TO_AGENTS_OPTION . '[llms_taxonomies][]'); ?>"
+                                value="<?php echo esc_attr((string) $slug); ?>"
+                                <?php checked(in_array((string) $slug, $selectedTaxonomies, true)); ?>
+                            >
+                            <span class="sta-chip__check" aria-hidden="true"></span>
+                            <span><?php echo esc_html($label); ?></span>
+                        </label>
+                    <?php endforeach; ?>
+                </div>
+                <p class="sta-hint"><?php esc_html_e('Optional. Lists public taxonomy archive links (e.g., Categories, Tags) inside /llms.txt.', 'site-to-agents'); ?></p>
+            </fieldset>
+
+            <div class="sta-field">
+                <label class="sta-label" for="sta_llms_extra_markdown"><?php esc_html_e('Additional /llms.txt Markdown', 'site-to-agents'); ?></label>
+                <textarea
+                    id="sta_llms_extra_markdown"
+                    class="sta-textarea sta-textarea--code"
+                    name="<?php echo esc_attr(SITE_TO_AGENTS_OPTION . '[llms_extra_markdown]'); ?>"
+                    rows="4"
+                    maxlength="4000"
+                    placeholder="<?php echo esc_attr("## Resources\n- [Pricing](https://example.com/pricing): Plans and billing"); ?>"
+                ><?php echo esc_textarea((string) ($options['llms_extra_markdown'] ?? '')); ?></textarea>
+                <p class="sta-hint"><?php esc_html_e('Optional custom Markdown appended to the end of /llms.txt (docs, pricing, contact, external links).', 'site-to-agents'); ?></p>
+            </div>
         </section>
         <?php
     }
@@ -680,7 +731,7 @@ final class AdminPage
     }
 
     /**
-     * @param array{full: string, no_frontmatter: string, outline: string, outline_no_fm: string, url: string, path: string, savings: int, items: array<int, array{id: int, title: string, path: string}>, llms_sample: string} $sample
+     * @param array{full: string, no_frontmatter: string, outline: string, outline_no_fm: string, url: string, path: string, savings: int, items: array<int, array{id: int, title: string, path: string}>, llms_sample: string, llms_taxonomies: array<string, array{label: string, lines: array<int, string>}>} $sample
      */
     private function renderPreviewColumn(array $sample, string $homeUrl): void
     {
@@ -716,6 +767,7 @@ final class AdminPage
                     data-md-outline-nofm="<?php echo esc_attr($sample['outline_no_fm']); ?>"
                     data-md-savings="<?php echo esc_attr((string) $sample['savings']); ?>"
                     data-llms-entries="<?php echo esc_attr($sample['llms_sample']); ?>"
+                    data-llms-taxonomies="<?php echo esc_attr((string) wp_json_encode($sample['llms_taxonomies'])); ?>"
                     data-ajax-url="<?php echo esc_url(admin_url('admin-ajax.php')); ?>"
                     data-ajax-action="<?php echo esc_attr(SelfTest::AJAX_ACTION); ?>"
                     data-ajax-nonce="<?php echo esc_attr(wp_create_nonce(SelfTest::NONCE_ACTION)); ?>"
@@ -816,7 +868,7 @@ final class AdminPage
 
     /**
      * @param array<string, mixed> $options
-     * @return array{full: string, no_frontmatter: string, outline: string, outline_no_fm: string, url: string, path: string, savings: int, items: array<int, array{id: int, title: string, path: string}>, llms_sample: string}
+     * @return array{full: string, no_frontmatter: string, outline: string, outline_no_fm: string, url: string, path: string, savings: int, items: array<int, array{id: int, title: string, path: string}>, llms_sample: string, llms_taxonomies: array<string, array{label: string, lines: array<int, string>}>}
      */
     private function samplePreviewData(array $options): array
     {
@@ -906,16 +958,67 @@ final class AdminPage
             $llmsSample = '- [Sample Page](' . rtrim($homeUrl, '/') . '/sample-page.md): Sample Markdown representation.';
         }
 
+        $llmsTaxonomies = [];
+        $publicTaxonomies = function_exists('get_taxonomies')
+            ? get_taxonomies(['public' => true], 'objects')
+            : [];
+        if ($publicTaxonomies === []) {
+            $publicTaxonomies = [
+                'category' => (object) ['label' => __('Categories', 'site-to-agents')],
+                'post_tag' => (object) ['label' => __('Tags', 'site-to-agents')],
+            ];
+        }
+        foreach ($publicTaxonomies as $taxSlug => $taxObj) {
+            if ($taxSlug === 'post_format') {
+                continue;
+            }
+            $slug = (string) $taxSlug;
+            $label = is_object($taxObj) && isset($taxObj->label)
+                ? (string) $taxObj->label
+                : (is_object($taxObj) && isset($taxObj->labels->name) ? (string) $taxObj->labels->name : ucfirst($slug));
+            $lines = [];
+            if (function_exists('get_terms') && function_exists('get_term_link')) {
+                $terms = get_terms([
+                    'taxonomy'   => $slug,
+                    'hide_empty' => true,
+                    'number'     => 5,
+                    'orderby'    => 'count',
+                    'order'      => 'DESC',
+                ]);
+                if (!is_wp_error($terms) && is_array($terms)) {
+                    foreach ($terms as $term) {
+                        if (!is_object($term)) {
+                            continue;
+                        }
+                        $termUrl = get_term_link($term, $slug);
+                        if (is_wp_error($termUrl) || !is_string($termUrl) || $termUrl === '') {
+                            continue;
+                        }
+                        $termName = html_entity_decode(wp_strip_all_tags((string) ($term->name ?? '')), ENT_QUOTES, 'UTF-8');
+                        $lines[] = sprintf('- [%s](%s)', $termName !== '' ? $termName : $termUrl, $termUrl);
+                    }
+                }
+            }
+            if ($lines === []) {
+                $lines[] = sprintf('- [%s](%s/%s/)', $label, rtrim($homeUrl, '/'), $slug);
+            }
+            $llmsTaxonomies[$slug] = [
+                'label' => $label,
+                'lines' => $lines,
+            ];
+        }
+
         return [
-            'full'           => $full,
-            'no_frontmatter' => $noFm,
-            'outline'        => $outline,
-            'outline_no_fm'  => $outlineNoFm,
-            'url'            => $sampleUrl,
-            'path'           => $samplePath,
-            'savings'        => $savings,
-            'items'          => $items,
-            'llms_sample'    => $llmsSample,
+            'full'            => $full,
+            'no_frontmatter'  => $noFm,
+            'outline'         => $outline,
+            'outline_no_fm'   => $outlineNoFm,
+            'url'             => $sampleUrl,
+            'path'            => $samplePath,
+            'savings'         => $savings,
+            'items'           => $items,
+            'llms_sample'     => $llmsSample,
+            'llms_taxonomies' => $llmsTaxonomies,
         ];
     }
 

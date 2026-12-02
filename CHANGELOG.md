@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.1.0] - 2026-12-02
+
+### Added
+- **Included taxonomies (`/llms.txt`)**: optional chip selector (`llms_taxonomies`) for public taxonomies (Categories, Tags, custom taxonomies) in **Settings -> Site to Agents**, listing active taxonomy archive links in `/llms.txt` with live preview and automatic cache invalidation on `created_term` / `edited_term` / `delete_term`.
+- **Additional `/llms.txt` Markdown**: custom Markdown textarea (`llms_extra_markdown`) appended to the end of `/llms.txt` with live preview and JSON export/import support.
+
 ## [1.0.4] - 2026-12-02
 
 ### Added

@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 define('ABSPATH', __DIR__ . '/../');
-define('SITE_TO_AGENTS_VERSION', '1.0.4');
+define('SITE_TO_AGENTS_VERSION', '1.1.0');
 define('SITE_TO_AGENTS_FILE', dirname(__DIR__) . '/site-to-agents.php');
 define('SITE_TO_AGENTS_DIR', dirname(__DIR__) . '/');
 define('SITE_TO_AGENTS_URL', 'https://example.test/wp-content/plugins/site-to-agents/');
@@ -199,6 +199,18 @@ function get_the_author_meta(string $field = '', int $userId = 0): string
 function get_object_taxonomies(string $objectType, string $output = 'names'): array
 {
     return ['category'];
+}
+
+function get_taxonomies(array|string $args = [], string $output = 'names'): array
+{
+    if ($output === 'objects') {
+        return [
+            'category' => (object) ['label' => 'Categories'],
+            'post_tag' => (object) ['label' => 'Tags'],
+        ];
+    }
+
+    return ['category' => 'category', 'post_tag' => 'post_tag'];
 }
 
 function wp_get_post_terms(int $postId, string $taxonomy, array $args = []): array

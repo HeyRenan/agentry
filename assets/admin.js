@@ -115,6 +115,25 @@
         lines.push(`- [Full Content Archive](${homeUrl}/llms-full.txt)`);
       }
       lines.push('', '## Content', '', entries);
+
+      let taxMap = {};
+      try {
+        taxMap = JSON.parse(previewRoot.dataset.llmsTaxonomies || '{}') || {};
+      } catch (_) {
+        taxMap = {};
+      }
+      form.querySelectorAll('input[type="checkbox"][name$="[llms_taxonomies][]"]:checked').forEach((cb) => {
+        const group = taxMap[cb.value];
+        if (group && Array.isArray(group.lines) && group.lines.length > 0) {
+          lines.push('', `## ${group.label || cb.value}`, '', ...group.lines);
+        }
+      });
+
+      const extraMarkdown = (document.getElementById('sta_llms_extra_markdown')?.value || '').trim();
+      if (extraMarkdown) {
+        lines.push('', extraMarkdown);
+      }
+
       return lines.join('\n');
     }
 
@@ -438,10 +457,14 @@
         settings.post_types = Array.from(
           form.querySelectorAll('input[type="checkbox"][name$="[post_types][]"]:checked')
         ).map((el) => el.value);
+        settings.llms_taxonomies = Array.from(
+          form.querySelectorAll('input[type="checkbox"][name$="[llms_taxonomies][]"]:checked')
+        ).map((el) => el.value);
+        settings.llms_extra_markdown = document.getElementById('sta_llms_extra_markdown')?.value || '';
 
         const payload = {
           plugin: 'site-to-agents',
-          version: transferWrap.getAttribute('data-version') || '1.0.4',
+          version: transferWrap.getAttribute('data-version') || '1.1.0',
           settings,
         };
         const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -498,6 +521,15 @@
             form.querySelectorAll('input[type="checkbox"][name$="[post_types][]"]').forEach((cb) => {
               cb.checked = selected.has(cb.value);
             });
+          }
+          if (Array.isArray(candidate.llms_taxonomies)) {
+            const selectedTax = new Set(candidate.llms_taxonomies.map((v) => String(v)));
+            form.querySelectorAll('input[type="checkbox"][name$="[llms_taxonomies][]"]').forEach((cb) => {
+              cb.checked = selectedTax.has(cb.value);
+            });
+          }
+          if (typeof candidate.llms_extra_markdown === 'string' && document.getElementById('sta_llms_extra_markdown')) {
+            document.getElementById('sta_llms_extra_markdown').value = candidate.llms_extra_markdown.slice(0, 4000);
           }
           updatePreview();
           dirtyIndicators.forEach((el) => {

@@ -34,7 +34,9 @@ sta_assert($defaults['include_comments'] === false, 'default include_comments is
 sta_assert($defaults['signal_ai_train'] === 'no', 'default signal_ai_train is no');
 sta_assert($defaults['signal_search'] === 'yes', 'default signal_search is yes');
 sta_assert($defaults['signal_ai_input'] === 'yes', 'default signal_ai_input is yes');
-sta_assert(count($defaults) === 19, 'lean options map has exactly 19 keys');
+sta_assert($defaults['llms_taxonomies'] === [], 'default llms_taxonomies is empty');
+sta_assert($defaults['llms_extra_markdown'] === '', 'default llms_extra_markdown is empty');
+sta_assert(count($defaults) === 21, 'lean options map has exactly 21 keys');
 
 $GLOBALS['sta_test_options'] = [];
 $missingOpts = Options::get();
@@ -54,17 +56,22 @@ sta_assert(
 );
 
 $sanitized = Options::sanitize([
-    'enabled'         => '0',
-    'cache_ttl'       => 999999,
-    'llms_max_items'  => 1,
-    'llms_intro'      => '<script>alert(1)</script>' . str_repeat('X', 600),
-    'signal_ai_train' => 'maybe',
-    'post_types'      => ['post', 'attachment', 'invalid_cpt'],
+    'enabled'             => '0',
+    'cache_ttl'           => 999999,
+    'llms_max_items'      => 1,
+    'llms_intro'          => '<script>alert(1)</script>' . str_repeat('X', 600),
+    'llms_taxonomies'     => ['category', 'post_format', '', 'invalid_tax'],
+    'llms_extra_markdown' => '<script>bad()</script><b>Hi</b>## Links' . str_repeat('Y', 4500),
+    'signal_ai_train'     => 'maybe',
+    'post_types'          => ['post', 'attachment', 'invalid_cpt'],
 ]);
 sta_assert($sanitized['enabled'] === false, 'string 0 sets enabled false');
 sta_assert($sanitized['cache_ttl'] === 86400, 'cache_ttl clamped to max 86400');
 sta_assert($sanitized['llms_max_items'] === 5, 'llms_max_items clamped to min 5');
 sta_assert(!str_contains($sanitized['llms_intro'], '<script>') && mb_strlen($sanitized['llms_intro']) === 500, 'llms_intro stripped and capped at 500');
+sta_assert($sanitized['llms_taxonomies'] === ['category'], 'llms_taxonomies filters invalid and post_format entries');
+sta_assert(Options::sanitize(['llms_taxonomies' => ['']])['llms_taxonomies'] === [], 'llms_taxonomies clears when only hidden empty input sent');
+sta_assert(!str_contains($sanitized['llms_extra_markdown'], '<script>') && !str_contains($sanitized['llms_extra_markdown'], '<b>') && str_contains($sanitized['llms_extra_markdown'], '## Links') && mb_strlen($sanitized['llms_extra_markdown']) === 4000, 'llms_extra_markdown preserves Markdown, strips tags, and caps at 4000');
 sta_assert($sanitized['signal_ai_train'] === 'no', 'invalid signal falls back to default');
 sta_assert($sanitized['post_types'] === ['post'], 'attachment and unknown post types filtered out');
 
@@ -233,6 +240,22 @@ $llms = LlmsTxt::buildIndex($defaults, [
 sta_assert(str_contains($llms, '# Test Site') && str_contains($llms, '> Site tagline'), 'llms.txt uses site name and tagline');
 sta_assert(str_contains($llms, '## Posts') && str_contains($llms, 'https://example.test/agent-guide.md'), 'llms.txt lists posts with .md URLs');
 
+$llmsExtended = LlmsTxt::buildIndex(
+    array_merge($defaults, ['llms_extra_markdown' => "## Resources\n- [Docs](https://example.test/docs): API guide"]),
+    ['post' => ['label' => 'Posts', 'posts' => [$post]]],
+    ['name' => 'Test Site', 'home_url' => 'https://example.test/'],
+    [[
+        'label' => 'Categories',
+        'terms' => [['name' => 'Guides', 'url' => 'https://example.test/category/guides/', 'description' => 'How-to posts']],
+    ]]
+);
+sta_assert(
+    str_contains($llmsExtended, '## Categories')
+    && str_contains($llmsExtended, '- [Guides](https://example.test/category/guides/): How-to posts')
+    && str_contains($llmsExtended, "## Resources\n- [Docs](https://example.test/docs): API guide"),
+    'llms.txt renders taxonomy groups and extra custom markdown'
+);
+
 $llmsFull = LlmsTxt::buildFull($defaults, [$post], ['name' => 'Test Site', 'home_url' => 'https://example.test/']);
 sta_assert(str_contains($llmsFull, '# Test Site — Full Content') && str_contains($llmsFull, 'Send Accept header.'), 'llms-full.txt embeds full post markdown');
 
@@ -361,6 +384,9 @@ sta_assert(
     && str_contains($adminHtml, 'id="sta-tab-markdown"')
     && str_contains($adminHtml, 'id="sta_preview_post_select"')
     && str_contains($adminHtml, 'id="sta_preview_md_open"')
+    && str_contains($adminHtml, 'id="sta_llms_extra_markdown"')
+    && str_contains($adminHtml, '[llms_taxonomies][]')
+    && str_contains($adminHtml, 'data-llms-taxonomies=')
     && str_contains($adminHtml, 'data-preview-action="site_to_agents_preview_post"')
     && str_contains($adminHtml, 'data-md-savings=')
     && str_contains($adminHtml, 'data-signal-switch="signal_search"')
