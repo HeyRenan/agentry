@@ -9,6 +9,8 @@
     const inspectorBadge = document.getElementById('sta_inspector_badge');
     const mdCode = document.getElementById('sta_preview_md_code');
     const outlineToggle = document.getElementById('sta_preview_outline_toggle');
+    const postSelect = document.getElementById('sta_preview_post_select');
+    const mdOpenLink = document.getElementById('sta_preview_md_open');
     const llmsCode = document.getElementById('sta_preview_llms_code');
     const runSelfTestBtn = document.getElementById('sta_run_selftest');
     const selfTestResults = document.getElementById('sta_selftest_results');
@@ -94,7 +96,8 @@
             : (withFm ? previewRoot.dataset.mdFull : previewRoot.dataset.mdNofm) || '';
           mdCode.textContent = text;
           const approx = Math.max(1, Math.ceil(text.length / 4));
-          mdTokenLabel = `~${approx} tokens`;
+          const savings = Number(previewRoot.dataset.mdSavings || 0);
+          mdTokenLabel = savings >= 5 ? `~${approx} tokens · -${savings}%` : `~${approx} tokens`;
         }
       }
 
@@ -368,6 +371,55 @@
     form.addEventListener('input', updatePreview);
     form.addEventListener('change', updatePreview);
     outlineToggle?.addEventListener('change', updatePreview);
+
+    postSelect?.addEventListener('change', async () => {
+      const postId = postSelect.value;
+      const action = previewRoot.dataset.previewAction;
+      const nonce = previewRoot.dataset.previewNonce;
+      const ajaxUrl = previewRoot.dataset.ajaxUrl;
+      if (!postId || !action || !nonce || !ajaxUrl) {
+        return;
+      }
+
+      postSelect.disabled = true;
+      if (mdCode) {
+        mdCode.textContent = '...';
+      }
+
+      try {
+        const body = new URLSearchParams({
+          action,
+          nonce,
+          post_id: postId,
+        });
+        const res = await fetch(ajaxUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+          body: body.toString(),
+          credentials: 'same-origin',
+        });
+        const json = await res.json();
+        if (!res.ok || !json?.success || !json.data) {
+          throw new Error(json?.data?.message || `HTTP ${res.status}`);
+        }
+        const d = json.data;
+        previewRoot.dataset.mdFull = d.full || '';
+        previewRoot.dataset.mdNofm = d.no_frontmatter || '';
+        previewRoot.dataset.mdOutline = d.outline || '';
+        previewRoot.dataset.mdOutlineNofm = d.outline_no_fm || '';
+        previewRoot.dataset.mdSavings = String(d.savings || 0);
+        if (mdOpenLink && d.url) {
+          mdOpenLink.href = d.url;
+        }
+        updatePreview();
+      } catch (err) {
+        if (mdCode) {
+          mdCode.textContent = err instanceof Error ? `# ${err.message}` : '# Failed to load preview.';
+        }
+      } finally {
+        postSelect.disabled = false;
+      }
+    });
 
     document.querySelectorAll('[data-copy-target]').forEach((btn) => {
       btn.addEventListener('click', async () => {

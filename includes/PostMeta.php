@@ -17,6 +17,50 @@ final class PostMeta
     {
         add_action('add_meta_boxes', [$this, 'addMetaBox']);
         add_action('save_post', [$this, 'saveMetaBox']);
+        add_filter('post_row_actions', [$this, 'addRowAction'], 10, 2);
+        add_filter('page_row_actions', [$this, 'addRowAction'], 10, 2);
+    }
+
+    /**
+     * @param array<string, string> $actions
+     * @return array<string, string>
+     */
+    public function addRowAction(array $actions, \WP_Post $post): array
+    {
+        if ($post->post_status !== 'publish' || $post->post_password !== '') {
+            return $actions;
+        }
+
+        $options = Options::get();
+        if (empty($options['enabled']) || empty($options['markdown_enabled'])) {
+            return $actions;
+        }
+
+        $allowedTypes = is_array($options['post_types'] ?? null) ? $options['post_types'] : ['post', 'page'];
+        if (!in_array($post->post_type, $allowedTypes, true)) {
+            return $actions;
+        }
+
+        if (!empty($options['respect_noindex']) && Options::isPostNoindex((int) $post->ID)) {
+            return $actions;
+        }
+
+        $permalink = get_permalink($post);
+        if (!is_string($permalink) || $permalink === '') {
+            return $actions;
+        }
+
+        $mdUrl = !empty($options['suffix_enabled'])
+            ? MarkdownEndpoint::markdownUrlFor($permalink)
+            : add_query_arg('format', 'md', $permalink);
+
+        $actions['site_to_agents_md'] = sprintf(
+            '<a href="%s" target="_blank" rel="noopener noreferrer">%s</a>',
+            esc_url($mdUrl),
+            esc_html__('Markdown', 'site-to-agents')
+        );
+
+        return $actions;
     }
 
     public function addMetaBox(): void
@@ -101,7 +145,7 @@ final class PostMeta
         }
 
         if ($newExcluded !== $prevExcluded) {
-            Options::bumpCacheVersion();
+            Options::invalidatePostCache($postId);
         }
     }
 }

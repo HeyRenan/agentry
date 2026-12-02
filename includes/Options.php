@@ -103,66 +103,7 @@ final class Options
     }
 
     /**
-     * Quick one-click presets for common AI reading & Content-Signal policies.
-     *
-     * @return array<string, array<string, mixed>>
-     */
-    public static function presets(): array
-    {
-        return [
-            'search-rag' => [
-                'label'                  => __('Search & Answers', 'site-to-agents'),
-                'description'            => __('Serve Markdown & /llms.txt for AI search and citations, while signaling no AI training.', 'site-to-agents'),
-                'badge'                  => __('Recommended', 'site-to-agents'),
-                'icon'                   => 'dashicons-shield-alt',
-                'enabled'                => true,
-                'markdown_enabled'       => true,
-                'negotiation_enabled'    => true,
-                'suffix_enabled'         => true,
-                'llms_txt_enabled'       => true,
-                'llms_full_enabled'      => false,
-                'content_signal_enabled' => true,
-                'signal_ai_train'        => 'no',
-                'signal_search'          => 'yes',
-                'signal_ai_input'        => 'yes',
-                'discovery_headers'      => true,
-            ],
-            'open' => [
-                'label'                  => __('Fully Open', 'site-to-agents'),
-                'description'            => __('Expose Markdown, /llms.txt, and /llms-full.txt with open search, citation, and training signals.', 'site-to-agents'),
-                'badge'                  => '',
-                'icon'                   => 'dashicons-yes-alt',
-                'enabled'                => true,
-                'markdown_enabled'       => true,
-                'negotiation_enabled'    => true,
-                'suffix_enabled'         => true,
-                'llms_txt_enabled'       => true,
-                'llms_full_enabled'      => true,
-                'content_signal_enabled' => true,
-                'signal_ai_train'        => 'yes',
-                'signal_search'          => 'yes',
-                'signal_ai_input'        => 'yes',
-                'discovery_headers'      => true,
-            ],
-            'markdown-only' => [
-                'label'                  => __('Markdown Only', 'site-to-agents'),
-                'description'            => __('Serve clean Markdown on your URLs without publishing /llms.txt or Content-Signal headers.', 'site-to-agents'),
-                'badge'                  => '',
-                'icon'                   => 'dashicons-media-text',
-                'enabled'                => true,
-                'markdown_enabled'       => true,
-                'negotiation_enabled'    => true,
-                'suffix_enabled'         => true,
-                'llms_txt_enabled'       => false,
-                'llms_full_enabled'      => false,
-                'content_signal_enabled' => false,
-                'discovery_headers'      => true,
-            ],
-        ];
-    }
-
-    /**
-     * Return O(1) cache-busting version token.
+     * Build deterministic cache keys and handle per-post or global invalidation.
      */
     public static function cacheVersion(): string
     {
@@ -171,12 +112,85 @@ final class Options
         return is_scalar($version) && (string) $version !== '' ? (string) $version : '1';
     }
 
-    /**
-     * Bump cache version token to invalidate transient caches without scanning wp_options.
-     */
     public static function bumpCacheVersion(): void
     {
         update_option(SITE_TO_AGENTS_CACHE_VERSION_OPTION, (string) time() . '-' . wp_rand(100, 999), true);
+    }
+
+    public static function postCacheKey(int $postId): string
+    {
+        return 'sta_md_' . md5(self::cacheVersion() . '|post|' . $postId);
+    }
+
+    public static function archiveCacheKey(string $path): string
+    {
+        return 'sta_md_' . md5(self::cacheVersion() . '|archive|' . $path);
+    }
+
+    public static function llmsCacheKey(bool $isFull): string
+    {
+        return 'sta_llms_' . md5(self::cacheVersion() . ($isFull ? '|full' : '|index'));
+    }
+
+    public static function invalidatePostCache(int $postId): void
+    {
+        if ($postId <= 0) {
+            return;
+        }
+
+        if (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE) {
+            return;
+        }
+
+        if (function_exists('wp_is_post_revision') && wp_is_post_revision($postId)) {
+            return;
+        }
+
+        if (function_exists('wp_is_post_autosave') && wp_is_post_autosave($postId)) {
+            return;
+        }
+
+        if (function_exists('delete_transient')) {
+            delete_transient(self::postCacheKey($postId));
+            delete_transient(self::llmsCacheKey(false));
+            delete_transient(self::llmsCacheKey(true));
+        }
+    }
+
+    /**
+     * Match an ETag against an RFC 9110 If-None-Match header value.
+     */
+    public static function etagMatches(string $etag, string $ifNoneMatch): bool
+    {
+        $trimmed = trim($ifNoneMatch);
+        if ($trimmed === '' || $etag === '') {
+            return false;
+        }
+
+        if ($trimmed === '*') {
+            return true;
+        }
+
+        $normalize = static function (string $value): string {
+            $v = trim($value);
+            if (str_starts_with($v, 'W/') || str_starts_with($v, 'w/')) {
+                $v = trim(substr($v, 2));
+            }
+            return $v;
+        };
+
+        $target = $normalize($etag);
+        foreach (explode(',', $trimmed) as $candidate) {
+            $clean = trim($candidate);
+            if ($clean === '*') {
+                return true;
+            }
+            if ($normalize($clean) === $target) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

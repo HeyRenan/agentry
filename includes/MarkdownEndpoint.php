@@ -18,12 +18,29 @@ final class MarkdownEndpoint
         add_action('template_redirect', [$this, 'maybeServeMarkdown'], 1);
         add_action('send_headers', [$this, 'ensureVaryAcceptHeader']);
 
-        add_action('save_post', [Options::class, 'bumpCacheVersion']);
-        add_action('deleted_post', [Options::class, 'bumpCacheVersion']);
-        add_action('transition_post_status', [Options::class, 'bumpCacheVersion']);
+        add_action('save_post', [self::class, 'onSavePost']);
+        add_action('deleted_post', [self::class, 'onDeletedPost']);
+        add_action('transition_post_status', [self::class, 'onTransitionPostStatus'], 10, 3);
         add_action('add_option_' . SITE_TO_AGENTS_OPTION, [Options::class, 'bumpCacheVersion']);
         add_action('update_option_' . SITE_TO_AGENTS_OPTION, [Options::class, 'bumpCacheVersion']);
         add_action('delete_option_' . SITE_TO_AGENTS_OPTION, [Options::class, 'bumpCacheVersion']);
+    }
+
+    public static function onSavePost(int $postId): void
+    {
+        Options::invalidatePostCache($postId);
+    }
+
+    public static function onDeletedPost(int $postId): void
+    {
+        Options::invalidatePostCache($postId);
+    }
+
+    public static function onTransitionPostStatus(string $newStatus, string $oldStatus, \WP_Post $post): void
+    {
+        if ($newStatus !== $oldStatus) {
+            Options::invalidatePostCache((int) $post->ID);
+        }
     }
 
     public function resolveMarkdownSuffix(\WP $wp): void
@@ -179,6 +196,14 @@ final class MarkdownEndpoint
         $tokens = HtmlToMarkdown::estimateTokens($markdown);
         $etag = '"' . md5($markdown) . '"';
 
+        if (Options::etagMatches($etag, Options::serverString('HTTP_IF_NONE_MATCH', ''))) {
+            status_header(304);
+            header('Vary: Accept');
+            header('ETag: ' . $etag);
+            header('X-Site-To-Agents: 1');
+            exit;
+        }
+
         status_header(200);
         header('Content-Type: text/markdown; charset=utf-8');
         header('Vary: Accept');
@@ -309,6 +334,53 @@ final class MarkdownEndpoint
     }
 
     /**
+     * Render post content HTML with preserved global $post context for blocks and shortcodes.
+     *
+     * @param array<string, mixed> $options
+     */
+    public static function postRenderedHtml(\WP_Post $post, array $options): string
+    {
+        $previousPost = $GLOBALS['post'] ?? null;
+        $GLOBALS['post'] = $post;
+        if (function_exists('setup_postdata')) {
+            setup_postdata($post);
+        }
+
+        $html = (string) apply_filters('the_content', (string) $post->post_content);
+
+        $GLOBALS['post'] = $previousPost;
+        if ($previousPost instanceof \WP_Post && function_exists('setup_postdata')) {
+            setup_postdata($previousPost);
+        } elseif (function_exists('wp_reset_postdata')) {
+            wp_reset_postdata();
+        }
+
+        $filtered = apply_filters('site_to_agents_post_html', $html, $post, $options);
+
+        return is_string($filtered) ? $filtered : $html;
+    }
+
+    /**
+     * Compute token reduction percentage from HTML to Markdown (0..99).
+     */
+    public static function tokenReductionPercent(string $html, string $markdown): int
+    {
+        if (trim($html) === '' || trim($markdown) === '') {
+            return 0;
+        }
+
+        $htmlTokens = HtmlToMarkdown::estimateTokens($html);
+        $mdTokens = HtmlToMarkdown::estimateTokens($markdown);
+        if ($htmlTokens <= 0 || $mdTokens >= $htmlTokens) {
+            return 0;
+        }
+
+        $pct = (int) round((1 - ($mdTokens / $htmlTokens)) * 100);
+
+        return max(0, min(99, $pct));
+    }
+
+    /**
      * Render a WordPress post as clean Markdown with optional YAML frontmatter and fenced comments.
      *
      * @param array<string, mixed> $options
@@ -333,8 +405,7 @@ final class MarkdownEndpoint
         $title = html_entity_decode(wp_strip_all_tags((string) get_the_title($post)), ENT_QUOTES, 'UTF-8');
         $excerpt = self::postSummary($post);
 
-        $html = (string) apply_filters('the_content', (string) $post->post_content);
-        $html = (string) apply_filters('site_to_agents_post_html', $html, $post, $options);
+        $html = self::postRenderedHtml($post, $options);
 
         $body = HtmlToMarkdown::convert($html, [
             'base_url'     => $permalink,
@@ -478,7 +549,7 @@ final class MarkdownEndpoint
             }
 
             if ($ttl > 0) {
-                $cacheKey = 'sta_md_' . md5(Options::cacheVersion() . '|post|' . $post->ID);
+                $cacheKey = Options::postCacheKey((int) $post->ID);
                 $cached = get_transient($cacheKey);
                 if (is_string($cached) && $cached !== '') {
                     return $cached;
@@ -502,7 +573,7 @@ final class MarkdownEndpoint
             $path = Options::normalizeRequestPath($requestUri, home_url('/'));
 
             if ($ttl > 0) {
-                $cacheKey = 'sta_md_' . md5(Options::cacheVersion() . '|archive|' . $path);
+                $cacheKey = Options::archiveCacheKey($path);
                 $cached = get_transient($cacheKey);
                 if (is_string($cached) && $cached !== '') {
                     return $cached;

@@ -33,7 +33,7 @@ final class LlmsTxt
         }
 
         $ttl = (int) ($options['cache_ttl'] ?? 3600);
-        $cacheKey = 'sta_llms_' . md5(Options::cacheVersion() . ($isFull ? '|full' : '|index'));
+        $cacheKey = Options::llmsCacheKey($isFull);
 
         if ($ttl > 0) {
             $cached = get_transient($cacheKey);
@@ -244,11 +244,21 @@ final class LlmsTxt
      */
     private function outputMarkdown(string $content, array $options): never
     {
+        $etag = '"' . md5($content) . '"';
+
+        if (Options::etagMatches($etag, Options::serverString('HTTP_IF_NONE_MATCH', ''))) {
+            status_header(304);
+            header('ETag: ' . $etag);
+            header('X-Site-To-Agents: 1');
+            exit;
+        }
+
         $tokens = HtmlToMarkdown::estimateTokens($content);
         status_header(200);
         header('Content-Type: text/markdown; charset=utf-8');
         header('X-Markdown-Tokens: ' . $tokens);
         header('X-Site-To-Agents: 1');
+        header('ETag: ' . $etag);
 
         $signal = DiscoveryHeaders::buildContentSignalHeader($options);
         if ($signal !== '') {

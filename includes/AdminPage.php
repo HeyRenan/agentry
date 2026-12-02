@@ -14,6 +14,8 @@ final class AdminPage
     private const OPTION_GROUP = 'site_to_agents_settings_group';
     private const RESET_ACTION = 'site_to_agents_reset';
     private const PURGE_ACTION = 'site_to_agents_purge';
+    private const PREVIEW_AJAX_ACTION = 'site_to_agents_preview_post';
+    private const PREVIEW_NONCE_ACTION = 'sta_preview_post';
 
     public function register(): void
     {
@@ -22,7 +24,31 @@ final class AdminPage
         add_action('admin_enqueue_scripts', [$this, 'enqueueAssets']);
         add_action('admin_post_' . self::RESET_ACTION, [$this, 'handleReset']);
         add_action('admin_post_' . self::PURGE_ACTION, [$this, 'handlePurge']);
+        add_action('wp_ajax_' . self::PREVIEW_AJAX_ACTION, [$this, 'handlePreviewPostAjax']);
         add_filter('plugin_action_links_' . plugin_basename(SITE_TO_AGENTS_FILE), [$this, 'addActionLink']);
+    }
+
+    public function handlePreviewPostAjax(): void
+    {
+        if (!current_user_can('manage_options')) {
+            wp_send_json_error(['message' => __('Permission denied.', 'site-to-agents')], 403);
+        }
+
+        check_ajax_referer(self::PREVIEW_NONCE_ACTION, 'nonce');
+
+        $postId = isset($_POST['post_id']) ? absint(wp_unslash($_POST['post_id'])) : 0;
+        $post = $postId > 0 && function_exists('get_post') ? get_post($postId) : null;
+        if (!$post instanceof \WP_Post || $post->post_status !== 'publish' || $post->post_password !== '') {
+            wp_send_json_error(['message' => __('Invalid post selected.', 'site-to-agents')], 400);
+        }
+
+        $options = Options::get();
+        $payload = self::buildPostPreviewPayload($post, $options);
+        if ($payload['full'] === '') {
+            wp_send_json_error(['message' => __('Invalid post selected.', 'site-to-agents')], 400);
+        }
+
+        wp_send_json_success($payload);
     }
 
     /**
@@ -356,16 +382,12 @@ final class AdminPage
     }
 
     /**
-     * @param array{full: string, no_frontmatter: string, outline: string, outline_no_fm: string, url: string, llms_sample: string} $sample
+     * @param array{full: string, no_frontmatter: string, outline: string, outline_no_fm: string, url: string, path: string, savings: int, items: array<int, array{id: int, title: string, path: string}>, llms_sample: string} $sample
      */
     private function renderPreviewColumn(array $sample, string $homeUrl): void
     {
-        $parsedPath = wp_parse_url($sample['url'], PHP_URL_PATH);
-        $parsedQuery = wp_parse_url($sample['url'], PHP_URL_QUERY);
-        $samplePath = is_string($parsedPath) && $parsedPath !== '' ? $parsedPath : '/index.md';
-        if (is_string($parsedQuery) && $parsedQuery !== '') {
-            $samplePath .= '?' . $parsedQuery;
-        }
+        $samplePath = $sample['path'];
+        $items = $sample['items'];
         ?>
         <aside class="sta-preview-col">
             <div class="sta-inspector">
@@ -397,10 +419,13 @@ final class AdminPage
                     data-md-nofm="<?php echo esc_attr($sample['no_frontmatter']); ?>"
                     data-md-outline="<?php echo esc_attr($sample['outline']); ?>"
                     data-md-outline-nofm="<?php echo esc_attr($sample['outline_no_fm']); ?>"
+                    data-md-savings="<?php echo esc_attr((string) $sample['savings']); ?>"
                     data-llms-entries="<?php echo esc_attr($sample['llms_sample']); ?>"
                     data-ajax-url="<?php echo esc_url(admin_url('admin-ajax.php')); ?>"
                     data-ajax-action="<?php echo esc_attr(SelfTest::AJAX_ACTION); ?>"
                     data-ajax-nonce="<?php echo esc_attr(wp_create_nonce(SelfTest::NONCE_ACTION)); ?>"
+                    data-preview-action="<?php echo esc_attr(self::PREVIEW_AJAX_ACTION); ?>"
+                    data-preview-nonce="<?php echo esc_attr(wp_create_nonce(self::PREVIEW_NONCE_ACTION)); ?>"
                     data-msg-running="<?php esc_attr_e('Running loopback checks...', 'site-to-agents'); ?>"
                     data-msg-ready="<?php esc_attr_e('Ready for AI agents', 'site-to-agents'); ?>"
                     data-msg-needs-attention="<?php esc_attr_e('Needs attention', 'site-to-agents'); ?>"
@@ -415,14 +440,24 @@ final class AdminPage
                 >
                     <div id="sta-panel-markdown" class="sta-tab-panel" role="tabpanel" aria-labelledby="sta-tab-markdown" data-panel="markdown">
                         <div class="sta-endpoint-bar">
-                            <code class="sta-endpoint-path">GET <?php echo esc_html($samplePath); ?></code>
+                            <?php if (count($items) > 1) : ?>
+                                <select id="sta_preview_post_select" class="sta-endpoint-select" aria-label="<?php esc_attr_e('Preview page', 'site-to-agents'); ?>">
+                                    <?php foreach ($items as $item) : ?>
+                                        <option value="<?php echo esc_attr((string) $item['id']); ?>">
+                                            GET <?php echo esc_html($item['path']); ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            <?php else : ?>
+                                <code class="sta-endpoint-path">GET <?php echo esc_html($samplePath); ?></code>
+                            <?php endif; ?>
                             <div class="sta-endpoint-actions">
                                 <label class="sta-inline-check">
                                     <input type="checkbox" id="sta_preview_outline_toggle">
                                     <span><?php esc_html_e('Outline', 'site-to-agents'); ?></span>
                                 </label>
                                 <button type="button" class="sta-tool-btn" data-copy-target="sta_preview_md_code"><?php esc_html_e('Copy', 'site-to-agents'); ?></button>
-                                <a class="sta-tool-link" href="<?php echo esc_url($sample['url']); ?>" target="_blank" rel="noopener noreferrer">
+                                <a id="sta_preview_md_open" class="sta-tool-link" href="<?php echo esc_url($sample['url']); ?>" target="_blank" rel="noopener noreferrer">
                                     <?php esc_html_e('Open', 'site-to-agents'); ?> &#8599;
                                 </a>
                             </div>
@@ -469,49 +504,108 @@ final class AdminPage
 
     /**
      * @param array<string, mixed> $options
-     * @return array{full: string, no_frontmatter: string, outline: string, outline_no_fm: string, url: string, llms_sample: string}
+     * @return array{full: string, no_frontmatter: string, outline: string, outline_no_fm: string, url: string, path: string, savings: int}
+     */
+    private static function buildPostPreviewPayload(\WP_Post $post, array $options): array
+    {
+        $permalink = get_permalink($post);
+        $permalink = is_string($permalink) && $permalink !== '' ? $permalink : home_url('/?p=' . (int) $post->ID);
+        $url = MarkdownEndpoint::markdownUrlFor($permalink);
+
+        $full = MarkdownEndpoint::renderPostMarkdown($post, array_merge($options, ['include_frontmatter' => true]));
+        $noFm = MarkdownEndpoint::renderPostMarkdown($post, array_merge($options, ['include_frontmatter' => false]));
+        $rawHtml = '<h1>' . (string) get_the_title($post) . '</h1>' . MarkdownEndpoint::postRenderedHtml($post, $options);
+
+        return [
+            'full'           => $full,
+            'no_frontmatter' => $noFm,
+            'outline'        => HtmlToMarkdown::extractOutline($full),
+            'outline_no_fm'  => HtmlToMarkdown::extractOutline($noFm),
+            'url'            => $url,
+            'path'           => self::requestPathForUrl($url),
+            'savings'        => MarkdownEndpoint::tokenReductionPercent($rawHtml, $noFm),
+        ];
+    }
+
+    private static function requestPathForUrl(string $url): string
+    {
+        $parsedPath = wp_parse_url($url, PHP_URL_PATH);
+        $parsedQuery = wp_parse_url($url, PHP_URL_QUERY);
+        $path = is_string($parsedPath) && $parsedPath !== '' ? $parsedPath : '/index.md';
+        if (is_string($parsedQuery) && $parsedQuery !== '') {
+            $path .= '?' . $parsedQuery;
+        }
+
+        return $path;
+    }
+
+    /**
+     * @param array<string, mixed> $options
+     * @return array{full: string, no_frontmatter: string, outline: string, outline_no_fm: string, url: string, path: string, savings: int, items: array<int, array{id: int, title: string, path: string}>, llms_sample: string}
      */
     private function samplePreviewData(array $options): array
     {
         $homeUrl = home_url('/');
         $sampleUrl = rtrim($homeUrl, '/') . '/index.md';
+        $samplePath = '/index.md';
         $full = '';
         $noFm = '';
+        $outline = '';
+        $outlineNoFm = '';
+        $savings = 0;
+        $items = [];
         $llmsSample = '';
 
         if (function_exists('get_posts')) {
             $posts = get_posts([
                 'post_type'      => is_array($options['post_types'] ?? null) ? $options['post_types'] : ['post', 'page'],
                 'post_status'    => 'publish',
-                'posts_per_page' => 5,
+                'posts_per_page' => 15,
+                'orderby'        => 'modified',
+                'order'          => 'DESC',
                 'has_password'   => false,
                 'no_found_rows'  => true,
             ]);
 
             if (is_array($posts) && $posts !== []) {
-                $first = $posts[0];
-                if ($first instanceof \WP_Post) {
-                    $permalink = get_permalink($first);
-                    if (is_string($permalink) && $permalink !== '') {
-                        $sampleUrl = MarkdownEndpoint::markdownUrlFor($permalink);
-                    }
-                    $optsFm = array_merge($options, ['include_frontmatter' => true]);
-                    $optsNoFm = array_merge($options, ['include_frontmatter' => false]);
-                    $full = MarkdownEndpoint::renderPostMarkdown($first, $optsFm);
-                    $noFm = MarkdownEndpoint::renderPostMarkdown($first, $optsNoFm);
-                }
-
+                $respectNoindex = !empty($options['respect_noindex']);
                 $entryLines = [];
+
                 foreach ($posts as $post) {
-                    if (!$post instanceof \WP_Post) {
+                    if (!$post instanceof \WP_Post || $post->post_password !== '') {
+                        continue;
+                    }
+                    if ($respectNoindex && Options::isPostNoindex((int) $post->ID)) {
                         continue;
                     }
                     $pUrl = get_permalink($post);
                     if (!is_string($pUrl) || $pUrl === '') {
                         continue;
                     }
+
+                    $mdUrl = MarkdownEndpoint::markdownUrlFor($pUrl);
                     $pTitle = html_entity_decode(wp_strip_all_tags((string) get_the_title($post)), ENT_QUOTES, 'UTF-8');
-                    $entryLines[] = sprintf('- [%s](%s)', $pTitle !== '' ? $pTitle : $pUrl, MarkdownEndpoint::markdownUrlFor($pUrl));
+
+                    $items[] = [
+                        'id'    => (int) $post->ID,
+                        'title' => $pTitle !== '' ? $pTitle : $pUrl,
+                        'path'  => self::requestPathForUrl($mdUrl),
+                    ];
+
+                    if ($full === '') {
+                        $payload = self::buildPostPreviewPayload($post, $options);
+                        $full = $payload['full'];
+                        $noFm = $payload['no_frontmatter'];
+                        $outline = $payload['outline'];
+                        $outlineNoFm = $payload['outline_no_fm'];
+                        $sampleUrl = $payload['url'];
+                        $samplePath = $payload['path'];
+                        $savings = $payload['savings'];
+                    }
+
+                    if (count($entryLines) < 5) {
+                        $entryLines[] = sprintf('- [%s](%s)', $pTitle !== '' ? $pTitle : $pUrl, $mdUrl);
+                    }
                 }
                 $llmsSample = implode("\n", $entryLines);
             }
@@ -528,6 +622,9 @@ final class AdminPage
             $body = "# Sample Page\n\n" . HtmlToMarkdown::convert($sampleHtml, ['base_url' => $homeUrl]) . "\n";
             $full = HtmlToMarkdown::buildFrontmatter($meta) . $body;
             $noFm = $body;
+            $outline = HtmlToMarkdown::extractOutline($full);
+            $outlineNoFm = HtmlToMarkdown::extractOutline($noFm);
+            $savings = MarkdownEndpoint::tokenReductionPercent($sampleHtml, $noFm);
         }
 
         if ($llmsSample === '') {
@@ -537,9 +634,12 @@ final class AdminPage
         return [
             'full'           => $full,
             'no_frontmatter' => $noFm,
-            'outline'        => HtmlToMarkdown::extractOutline($full),
-            'outline_no_fm'  => HtmlToMarkdown::extractOutline($noFm),
+            'outline'        => $outline,
+            'outline_no_fm'  => $outlineNoFm,
             'url'            => $sampleUrl,
+            'path'           => $samplePath,
+            'savings'        => $savings,
+            'items'          => $items,
             'llms_sample'    => $llmsSample,
         ];
     }

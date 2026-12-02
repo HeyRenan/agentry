@@ -11,6 +11,7 @@ define('SITE_TO_AGENTS_OPTION', 'site_to_agents_settings');
 define('SITE_TO_AGENTS_CACHE_VERSION_OPTION', 'site_to_agents_cache_version');
 
 $GLOBALS['sta_test_options'] = [];
+$GLOBALS['sta_test_transients'] = [];
 $GLOBALS['sta_test_post_meta'] = [];
 $GLOBALS['sta_test_post_terms'] = [];
 $GLOBALS['sta_test_posts'] = [];
@@ -94,6 +95,42 @@ function update_option(string $name, mixed $value, string|bool|null $autoload = 
 {
     $GLOBALS['sta_test_options'][$name] = $value;
     return true;
+}
+
+function get_transient(string $key): mixed
+{
+    return $GLOBALS['sta_test_transients'][$key] ?? false;
+}
+
+function set_transient(string $key, mixed $value, int $expiration = 0): bool
+{
+    $GLOBALS['sta_test_transients'][$key] = $value;
+    return true;
+}
+
+function delete_transient(string $key): bool
+{
+    unset($GLOBALS['sta_test_transients'][$key]);
+    return true;
+}
+
+function wp_is_post_revision(int|WP_Post $post): int|false
+{
+    return false;
+}
+
+function wp_is_post_autosave(int|WP_Post $post): int|false
+{
+    return false;
+}
+
+function setup_postdata(object|int $post): bool
+{
+    return true;
+}
+
+function wp_reset_postdata(): void
+{
 }
 
 function get_post_meta(int $postId, string $key = '', bool $single = false): mixed

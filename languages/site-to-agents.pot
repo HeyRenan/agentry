@@ -306,23 +306,8 @@ msgstr ""
 msgid "Remove any static /llms.txt file or ensure web server passes /llms.txt through WordPress."
 msgstr ""
 
-msgid "Search & Answers"
+msgid "Invalid post selected."
 msgstr ""
 
-msgid "Serve Markdown & /llms.txt for AI search and citations, while signaling no AI training."
-msgstr ""
-
-msgid "Recommended"
-msgstr ""
-
-msgid "Fully Open"
-msgstr ""
-
-msgid "Expose Markdown, /llms.txt, and /llms-full.txt with open search, citation, and training signals."
-msgstr ""
-
-msgid "Markdown Only"
-msgstr ""
-
-msgid "Serve clean Markdown on your URLs without publishing /llms.txt or Content-Signal headers."
+msgid "Preview page"
 msgstr ""

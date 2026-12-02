@@ -40,6 +40,13 @@ final class DiscoveryHeaders
                 // Keep WordPress's default REST API Link header intact.
                 header('Link: ' . $link, false);
             }
+
+            if (!empty($options['markdown_enabled'])) {
+                $altHeader = self::buildAlternateLinkHeader($this->currentAlternateUrl($options));
+                if ($altHeader !== '') {
+                    header('Link: ' . $altHeader, false);
+                }
+            }
         }
     }
 
@@ -93,6 +100,19 @@ final class DiscoveryHeaders
         $base = rtrim($homeUrl, '/');
 
         return sprintf('<%s/llms.txt>; rel="describedby"; type="text/markdown"', $base);
+    }
+
+    /**
+     * Build RFC 8288 Link response header advertising the page's Markdown representation.
+     */
+    public static function buildAlternateLinkHeader(string $alternateUrl): string
+    {
+        $clean = trim($alternateUrl);
+        if ($clean === '') {
+            return '';
+        }
+
+        return sprintf('<%s>; rel="alternate"; type="text/markdown"', $clean);
     }
 
     /**

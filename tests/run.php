@@ -10,6 +10,7 @@ use SiteToAgents\HtmlToMarkdown;
 use SiteToAgents\LlmsTxt;
 use SiteToAgents\MarkdownEndpoint;
 use SiteToAgents\Options;
+use SiteToAgents\PostMeta;
 use SiteToAgents\SelfTest;
 
 $assertions = 0;
@@ -67,14 +68,26 @@ sta_assert(!str_contains($sanitized['llms_intro'], '<script>') && mb_strlen($san
 sta_assert($sanitized['signal_ai_train'] === 'no', 'invalid signal falls back to default');
 sta_assert($sanitized['post_types'] === ['post'], 'attachment and unknown post types filtered out');
 
-$presets = Options::presets();
-sta_assert(count($presets) === 3 && isset($presets['search-rag'], $presets['open'], $presets['markdown-only']), '3 presets registered');
-sta_assert(
-    !empty($presets['search-rag']['description'])
-    && ($presets['search-rag']['badge'] ?? '') === 'Recommended'
-    && !empty($presets['search-rag']['icon']),
-    'Options::presets exposes description, badge, and icon'
-);
+// Per-post cache invalidation & ETag matching
+$key42 = Options::postCacheKey(42);
+$key99 = Options::postCacheKey(99);
+$llmsIdxKey = Options::llmsCacheKey(false);
+$llmsFullKey = Options::llmsCacheKey(true);
+set_transient($key42, 'md-42');
+set_transient($key99, 'md-99');
+set_transient($llmsIdxKey, 'llms-idx');
+set_transient($llmsFullKey, 'llms-full');
+Options::invalidatePostCache(42);
+sta_assert(get_transient($key42) === false, 'invalidatePostCache clears target post transient');
+sta_assert(get_transient($key99) === 'md-99', 'invalidatePostCache preserves other post transients');
+sta_assert(get_transient($llmsIdxKey) === false && get_transient($llmsFullKey) === false, 'invalidatePostCache clears llms transients');
+
+sta_assert(Options::etagMatches('"abc"', '"abc"') === true, 'etagMatches exact match');
+sta_assert(Options::etagMatches('"abc"', 'W/"abc"') === true, 'etagMatches weak ETag prefix');
+sta_assert(Options::etagMatches('"abc"', '"xyz", W/"abc"') === true, 'etagMatches comma-separated list');
+sta_assert(Options::etagMatches('"abc"', '*') === true, 'etagMatches wildcard');
+sta_assert(Options::etagMatches('"abc"', '"xyz"') === false, 'etagMatches mismatch');
+sta_assert(Options::etagMatches('"abc"', '') === false, 'etagMatches empty header');
 
 $GLOBALS['sta_test_filters']['site_to_agents_defaults'][] = static function (array $d): array {
     $d['signal_ai_train'] = 'yes';
@@ -139,6 +152,11 @@ sta_assert(str_contains($md, "```php\necho \"hi\";\n```"), 'converts fenced code
 sta_assert(str_contains($md, "| Name | Value |\n| --- | --- |\n| A \\| B | 42 |"), 'converts GFM pipe table and escapes pipes');
 sta_assert(str_contains($md, '---'), 'converts hr');
 
+$inlineSpacingHtml = '<p>Hello<strong> world</strong> and<em> fast</em><del> old</del>.</p><details><summary>FAQ</summary><p>Answer here.</p></details>';
+$inlineSpacingMd = HtmlToMarkdown::convert($inlineSpacingHtml);
+sta_assert(str_contains($inlineSpacingMd, 'Hello **world** and *fast* ~~old~~.'), 'preserves boundary spaces around inline formatting');
+sta_assert(str_contains($inlineSpacingMd, '**FAQ**') && str_contains($inlineSpacingMd, 'Answer here.'), 'converts details and summary blocks');
+
 $fm = HtmlToMarkdown::buildFrontmatter([
     'title' => "Line1\nLine2 \"Quoted\"",
     'terms' => ['AI', 'WordPress'],
@@ -197,6 +215,13 @@ sta_assert(str_contains($postMdComments, 'untrusted-ugc') && str_contains($postM
 $archiveMd = MarkdownEndpoint::renderArchiveMarkdown('Blog', 'Latest posts', 'https://example.test/', [$post], $defaults);
 sta_assert(str_contains($archiveMd, '[Agent Guide](https://example.test/agent-guide.md)'), 'archive MD links to .md versions');
 
+$verboseHtml = '<div class="wrapper"><nav class="nav">Menu items here</nav><section class="card"><p>Short <strong>point</strong>.</p></section></div>';
+$cleanMd = '# Short point.' . "\n\n" . 'Short **point**.';
+$pct = MarkdownEndpoint::tokenReductionPercent($verboseHtml, $cleanMd);
+sta_assert($pct > 0 && $pct <= 99, 'tokenReductionPercent computes positive bounded reduction');
+sta_assert(MarkdownEndpoint::tokenReductionPercent('', $cleanMd) === 0, 'tokenReductionPercent returns 0 on empty html');
+sta_assert(MarkdownEndpoint::tokenReductionPercent('<p>Hi</p>', str_repeat('word ', 50)) === 0, 'tokenReductionPercent returns 0 when markdown >= html');
+
 // 5. LlmsTxt index & full generation
 $llms = LlmsTxt::buildIndex($defaults, [
     'post' => ['label' => 'Posts', 'posts' => [$post]],
@@ -214,6 +239,23 @@ sta_assert($signal === 'ai-train=no, search=yes, ai-input=yes', 'Content-Signal 
 $link = DiscoveryHeaders::buildLinkHeader($defaults, 'https://example.test/');
 sta_assert($link === '<https://example.test/llms.txt>; rel="describedby"; type="text/markdown"', 'Link header points to /llms.txt');
 sta_assert(DiscoveryHeaders::buildLinkHeader(array_merge($defaults, ['llms_txt_enabled' => false]), 'https://example.test/') === '', 'Link header empty when llms_txt disabled');
+sta_assert(
+    DiscoveryHeaders::buildAlternateLinkHeader('https://example.test/post.md') === '<https://example.test/post.md>; rel="alternate"; type="text/markdown"',
+    'buildAlternateLinkHeader formats RFC 8288 header'
+);
+sta_assert(DiscoveryHeaders::buildAlternateLinkHeader('   ') === '', 'buildAlternateLinkHeader returns empty for blank URL');
+
+// PostMeta row action link
+$GLOBALS['sta_test_options'][SITE_TO_AGENTS_OPTION] = $defaults;
+$postMeta = new PostMeta();
+$rowActions = $postMeta->addRowAction(['edit' => '<a href="#">Edit</a>'], $post);
+sta_assert(isset($rowActions['site_to_agents_md']) && str_contains($rowActions['site_to_agents_md'], 'agent-guide.md'), 'PostMeta::addRowAction adds Markdown link for published post');
+$draftPost = new WP_Post(['ID' => 43, 'post_title' => 'Draft', 'post_status' => 'draft', 'post_type' => 'post']);
+sta_assert(!isset($postMeta->addRowAction([], $draftPost)['site_to_agents_md']), 'PostMeta::addRowAction skips draft posts');
+$protectedPost = new WP_Post(['ID' => 44, 'post_title' => 'Secret', 'post_status' => 'publish', 'post_password' => 'abc', 'post_type' => 'post']);
+sta_assert(!isset($postMeta->addRowAction([], $protectedPost)['site_to_agents_md']), 'PostMeta::addRowAction skips password-protected posts');
+$excludedPost = new WP_Post(['ID' => 10, 'post_title' => 'Excluded', 'post_status' => 'publish', 'post_type' => 'post']);
+sta_assert(!isset($postMeta->addRowAction([], $excludedPost)['site_to_agents_md']), 'PostMeta::addRowAction skips noindex/excluded posts');
 
 // 7. SelfTest evaluation logic (4 checks)
 $passingProbes = [
@@ -238,7 +280,15 @@ $warnEval = SelfTest::evaluateChecks($strippedSignalProbes, $defaults);
 sta_assert($warnEval['checks'][1]['status'] === 'warn' && str_contains($warnEval['checks'][1]['detail'], 'Content-Signal'), 'SelfTest warns when proxy strips Content-Signal');
 
 // 8. AdminPage rendering sanity check
-$GLOBALS['sta_test_posts'] = [$post];
+$secondPost = new WP_Post([
+    'ID'           => 45,
+    'post_title'   => 'Second Page',
+    'post_content' => '<p>Another published page.</p>',
+    'post_name'    => 'second-page',
+    'post_type'    => 'page',
+    'post_status'  => 'publish',
+]);
+$GLOBALS['sta_test_posts'] = [$post, $secondPost];
 ob_start();
 (new AdminPage())->renderPage();
 $adminHtml = (string) ob_get_clean();
@@ -246,11 +296,15 @@ sta_assert(str_contains($adminHtml, 'id="site-to-agents-form"') && str_contains(
 sta_assert(
     str_contains($adminHtml, 'id="sta_inspector_badge"')
     && str_contains($adminHtml, 'id="sta-tab-markdown"')
+    && str_contains($adminHtml, 'id="sta_preview_post_select"')
+    && str_contains($adminHtml, 'id="sta_preview_md_open"')
+    && str_contains($adminHtml, 'data-preview-action="site_to_agents_preview_post"')
+    && str_contains($adminHtml, 'data-md-savings=')
     && str_contains($adminHtml, 'data-signal-switch="signal_search"')
     && str_contains($adminHtml, 'data-copy-target="sta_preview_md_code"')
     && !str_contains($adminHtml, 'sta_policy_summary')
     && !str_contains($adminHtml, 'data-bot-category'),
-    'AdminPage renders clean inspector, permission switches, copy buttons, and zero summary/bot clutter'
+    'AdminPage renders clean inspector, post switcher, savings attr, permission switches, and zero summary/bot clutter'
 );
 
 echo "OK ({$assertions} assertions passed)\n";

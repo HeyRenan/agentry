@@ -393,8 +393,13 @@ final class HtmlToMarkdown
             case 'article':
             case 'main':
             case 'figure':
+            case 'details':
                 $inner = trim(self::renderChildren($node, $ctx));
                 return $inner === '' ? '' : "\n\n" . $inner . "\n\n";
+
+            case 'summary':
+                $inner = trim(self::renderChildren($node, $ctx));
+                return $inner === '' ? '' : "\n\n**" . $inner . "**\n\n";
 
             case 'figcaption':
                 $inner = trim(self::renderChildren($node, $ctx));
@@ -415,18 +420,15 @@ final class HtmlToMarkdown
 
             case 'strong':
             case 'b':
-                $inner = trim(self::renderChildren($node, $ctx));
-                return $inner === '' ? '' : '**' . $inner . '**';
+                return self::renderInlineWrap($node, '**', $ctx);
 
             case 'em':
             case 'i':
-                $inner = trim(self::renderChildren($node, $ctx));
-                return $inner === '' ? '' : '*' . $inner . '*';
+                return self::renderInlineWrap($node, '*', $ctx);
 
             case 'del':
             case 's':
-                $inner = trim(self::renderChildren($node, $ctx));
-                return $inner === '' ? '' : '~~' . $inner . '~~';
+                return self::renderInlineWrap($node, '~~', $ctx);
 
             case 'code':
                 if ($ctx['in_pre']) {
@@ -495,6 +497,25 @@ final class HtmlToMarkdown
             default:
                 return self::renderChildren($node, $ctx);
         }
+    }
+
+    /**
+     * Wrap inline formatting markers while keeping boundary spaces outside the markers.
+     *
+     * @param array{base_url: string, list_depth: int, in_pre: bool} $ctx
+     */
+    private static function renderInlineWrap(DOMElement $node, string $marker, array $ctx): string
+    {
+        $raw = self::renderChildren($node, $ctx);
+        $trimmed = trim($raw);
+        if ($trimmed === '') {
+            return '';
+        }
+
+        $lead = preg_match('/^\s/u', $raw) ? ' ' : '';
+        $trail = preg_match('/\s$/u', $raw) ? ' ' : '';
+
+        return $lead . $marker . $trimmed . $marker . $trail;
     }
 
     /**
