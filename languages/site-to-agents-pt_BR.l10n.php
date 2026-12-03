@@ -2,7 +2,7 @@
 
 return [
     'translation-revision-date' => '2026-12-01 17:38-0300',
-    'generator'                 => 'Site to Agents 1.1.2',
+    'generator'                 => 'Site to Agents 1.1.3',
     'plural-forms'              => 'nplurals=2; plural=(n > 1);',
     'language'                  => 'pt_BR',
     'messages'                  => [
@@ -67,7 +67,6 @@ return [
         'OK'                                                                             => 'OK',
         'Warn'                                                                           => 'Aviso',
         'Fail'                                                                           => 'Erro',
-        'Outline'                                                                        => 'Resumo',
         'Open'                                                                           => 'Abrir',
         'Run check'                                                                      => 'Executar teste',
         'Test live responses for HTML, Markdown, and /llms.txt.'                         => 'Testa as respostas reais para HTML, Markdown e /llms.txt.',

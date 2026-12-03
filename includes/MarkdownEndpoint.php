@@ -172,13 +172,6 @@ final class MarkdownEndpoint
             return;
         }
 
-        $view = isset($queryParams['view']) && is_scalar($queryParams['view'])
-            ? sanitize_key((string) $queryParams['view'])
-            : '';
-        $section = isset($queryParams['section']) && is_scalar($queryParams['section'])
-            ? sanitize_text_field((string) wp_unslash($queryParams['section']))
-            : '';
-
         $isAlternateUrl = self::isAlternateUrlRequest($this->suffixMatched, $path, $queryParams);
         $canonicalHeader = $isAlternateUrl
             ? DiscoveryHeaders::buildCanonicalLinkHeader($this->resolveCanonicalHtmlUrl($path))
@@ -186,22 +179,6 @@ final class MarkdownEndpoint
         $ttl = (int) ($options['cache_ttl'] ?? 3600);
         $isLoggedIn = function_exists('is_user_logged_in') && is_user_logged_in();
         $cacheControl = DiscoveryHeaders::buildCacheControlHeader($ttl, $isAlternateUrl && !$isLoggedIn);
-
-        if ($view === 'outline') {
-            $markdown = HtmlToMarkdown::extractOutline($markdown);
-        } elseif ($section !== '') {
-            $extracted = HtmlToMarkdown::extractSection($markdown, $section);
-            if ($extracted === null) {
-                status_header(404);
-                header('Content-Type: text/markdown; charset=utf-8');
-                header('Vary: Accept');
-                header('X-Robots-Tag: noindex', true);
-                header('Cache-Control: no-cache', true);
-                echo "# Section Not Found\n\nRequested section `" . esc_html($section) . "` does not exist on this page.\n";
-                exit;
-            }
-            $markdown = $extracted;
-        }
 
         $tokens = HtmlToMarkdown::estimateTokens($markdown);
         $etag = '"' . md5($markdown) . '"';
@@ -324,7 +301,7 @@ final class MarkdownEndpoint
     }
 
     /**
-     * Determine whether the request targets an alternate URL (.md, ?format=md, ?view=outline, ?section=...)
+     * Determine whether the request targets an alternate URL (.md, ?format=md)
      * rather than content-negotiated Markdown on the canonical URL.
      *
      * @param array<string, mixed> $queryParams
@@ -338,22 +315,8 @@ final class MarkdownEndpoint
         $format = isset($queryParams['format']) && is_scalar($queryParams['format'])
             ? strtolower(trim((string) $queryParams['format']))
             : '';
-        if ($format === 'md' || $format === 'markdown') {
-            return true;
-        }
 
-        $view = isset($queryParams['view']) && is_scalar($queryParams['view'])
-            ? strtolower(trim((string) $queryParams['view']))
-            : '';
-        if ($view === 'outline') {
-            return true;
-        }
-
-        $section = isset($queryParams['section']) && is_scalar($queryParams['section'])
-            ? trim((string) $queryParams['section'])
-            : '';
-
-        return $section !== '';
+        return $format === 'md' || $format === 'markdown';
     }
 
     /**

@@ -16,7 +16,6 @@ No Composer runtime dependencies, no jQuery, single autoloaded option, no upsell
 ## Features
 
 - **Markdown for Agents (`Accept: text/markdown`)**: serves clean Markdown on canonical URLs with `Content-Type: text/markdown; charset=utf-8`, `Vary: Accept`, `X-Markdown-Tokens`, and `ETag` / `304 Not Modified`, plus `.md` and `?format=md` fallbacks.
-- **Progressive views**: supports `?view=outline` (summary + heading map) and `?section=<slug>` for targeted LLM context loading.
 - **Safe HTML-to-Markdown conversion**: pure PHP `DOMDocument` converter with safe YAML frontmatter, GFM tables, fenced code blocks, nested lists, hidden-element stripping, and opt-in fenced reader comments.
 - **`/llms.txt` & `/llms-full.txt`**: structured Markdown site guide grouped by public post type, honoring password protection, per-post exclusion, and Yoast/Rank Math/SEOPress/AIOSEO `noindex`.
 - **`Content-Signal` & Discovery**: declares `ai-train`, `search`, and `ai-input` preferences via HTTP headers without touching `robots.txt` (zero conflict with Cloudflare or SEO plugins), plus `<link rel="alternate" type="text/markdown">` and RFC 8288 `Link` headers.

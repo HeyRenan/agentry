@@ -238,8 +238,6 @@ final class AdminPage
                     data-site-desc="<?php echo esc_attr((string) get_bloginfo('description')); ?>"
                     data-md-full="<?php echo esc_attr($sample['full']); ?>"
                     data-md-nofm="<?php echo esc_attr($sample['no_frontmatter']); ?>"
-                    data-md-outline="<?php echo esc_attr($sample['outline']); ?>"
-                    data-md-outline-nofm="<?php echo esc_attr($sample['outline_no_fm']); ?>"
                     data-md-savings="<?php echo esc_attr((string) $sample['savings']); ?>"
                     data-llms-entries="<?php echo esc_attr($sample['llms_sample']); ?>"
                     data-llms-full="<?php echo esc_attr($sample['llms_full_sample']); ?>"
@@ -787,7 +785,7 @@ final class AdminPage
     }
 
     /**
-     * @param array{full: string, no_frontmatter: string, outline: string, outline_no_fm: string, url: string, path: string, savings: int, items: array<int, array{id: int, title: string, path: string}>, llms_sample: string, llms_taxonomies: array<string, array{label: string, lines: array<int, string>}>} $sample
+     * @param array{full: string, no_frontmatter: string, url: string, path: string, savings: int, items: array<int, array{id: int, title: string, path: string}>, llms_sample: string, llms_taxonomies: array<string, array{label: string, lines: array<int, string>}>} $sample
      */
     private function renderMarkdownPreviewCard(array $sample): void
     {
@@ -817,10 +815,6 @@ final class AdminPage
                         <code class="sta-endpoint-path">GET <?php echo esc_html($samplePath); ?></code>
                     <?php endif; ?>
                     <div class="sta-endpoint-actions">
-                        <label class="sta-inline-check">
-                            <input type="checkbox" id="sta_preview_outline_toggle">
-                            <span><?php esc_html_e('Outline', 'site-to-agents'); ?></span>
-                        </label>
                         <button type="button" class="sta-tool-btn" data-copy-target="sta_preview_md_code"><?php esc_html_e('Copy', 'site-to-agents'); ?></button>
                         <a id="sta_preview_md_open" class="sta-tool-link" href="<?php echo esc_url($sample['url']); ?>" target="_blank" rel="noopener noreferrer">
                             <?php esc_html_e('Open', 'site-to-agents'); ?>
@@ -865,7 +859,7 @@ final class AdminPage
 
     /**
      * @param array<string, mixed> $options
-     * @return array{full: string, no_frontmatter: string, outline: string, outline_no_fm: string, url: string, path: string, savings: int}
+     * @return array{full: string, no_frontmatter: string, url: string, path: string, savings: int}
      */
     private static function buildPostPreviewPayload(\WP_Post $post, array $options): array
     {
@@ -880,8 +874,6 @@ final class AdminPage
         return [
             'full'           => $full,
             'no_frontmatter' => $noFm,
-            'outline'        => HtmlToMarkdown::extractOutline($full),
-            'outline_no_fm'  => HtmlToMarkdown::extractOutline($noFm),
             'url'            => $url,
             'path'           => self::requestPathForUrl($url),
             'savings'        => MarkdownEndpoint::tokenReductionPercent($rawHtml, $noFm),
@@ -902,7 +894,7 @@ final class AdminPage
 
     /**
      * @param array<string, mixed> $options
-     * @return array{full: string, no_frontmatter: string, outline: string, outline_no_fm: string, url: string, path: string, savings: int, items: array<int, array{id: int, title: string, path: string}>, llms_sample: string, llms_full_sample: string, llms_taxonomies: array<string, array{label: string, lines: array<int, string>}>}
+     * @return array{full: string, no_frontmatter: string, url: string, path: string, savings: int, items: array<int, array{id: int, title: string, path: string}>, llms_sample: string, llms_full_sample: string, llms_taxonomies: array<string, array{label: string, lines: array<int, string>}>}
      */
     private function samplePreviewData(array $options): array
     {
@@ -911,8 +903,6 @@ final class AdminPage
         $samplePath = '/index.md';
         $full = '';
         $noFm = '';
-        $outline = '';
-        $outlineNoFm = '';
         $savings = 0;
         $items = [];
         $llmsSample = '';
@@ -958,8 +948,6 @@ final class AdminPage
                         $payload = self::buildPostPreviewPayload($post, $options);
                         $full = $payload['full'];
                         $noFm = $payload['no_frontmatter'];
-                        $outline = $payload['outline'];
-                        $outlineNoFm = $payload['outline_no_fm'];
                         $sampleUrl = $payload['url'];
                         $samplePath = $payload['path'];
                         $savings = $payload['savings'];
@@ -987,8 +975,6 @@ final class AdminPage
             $body = "# Sample Page\n\n" . HtmlToMarkdown::convert($sampleHtml, ['base_url' => $homeUrl]) . "\n";
             $full = HtmlToMarkdown::buildFrontmatter($meta) . $body;
             $noFm = $body;
-            $outline = HtmlToMarkdown::extractOutline($full);
-            $outlineNoFm = HtmlToMarkdown::extractOutline($noFm);
             $savings = MarkdownEndpoint::tokenReductionPercent($sampleHtml, $noFm);
         }
 
@@ -1054,8 +1040,6 @@ final class AdminPage
         return [
             'full'            => $full,
             'no_frontmatter'  => $noFm,
-            'outline'         => $outline,
-            'outline_no_fm'   => $outlineNoFm,
             'url'             => $sampleUrl,
             'path'            => $samplePath,
             'savings'         => $savings,

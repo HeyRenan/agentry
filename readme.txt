@@ -4,7 +4,7 @@ Tags: ai agents, markdown, llms.txt, content-signal, llm
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 1.1.2
+Stable tag: 1.1.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -17,7 +17,6 @@ Site to Agents prepares any WordPress site for AI assistants and LLM crawlers wi
 = Features =
 
 * **Markdown for Agents**: Responds to `Accept: text/markdown` on canonical URLs (with `Vary: Accept` and `X-Markdown-Tokens`) plus `.md` and `?format=md` fallbacks
-* **Progressive loading**: Supports `?view=outline` and `?section=<slug>` so agents fetch only the sections they need
 * **Pure PHP HTML-to-Markdown**: Converts Gutenberg/Classic content to clean Markdown with safe YAML frontmatter, GFM tables, fenced code, and hidden-element stripping
 * **`/llms.txt` & `/llms-full.txt`**: Dynamic Markdown site guide honoring SEO `noindex` rules and per-post exclusions
 * **`Content-Signal` & Discovery**: Emits `Content-Signal` (`search`, `ai-input`, `ai-train`), RFC 8288 `Link` headers, and `<link rel="alternate" type="text/markdown">` without touching `robots.txt`
@@ -48,6 +47,9 @@ Site to Agents includes a built-in **Health Check** that simulates both a browse
 3. Permissions & Cache tab with Content-Signal controls, Cache TTL, JSON export/import, and reset actions.
 
 == Changelog ==
+
+= 1.1.3 =
+* Removed the non-standard `?view=outline` and `?section=<slug>` progressive query views along with the Markdown preview Outline toggle to keep endpoints and admin UI focused on standard protocols (`Accept: text/markdown`, `.md`, `/llms.txt`, `/llms-full.txt`).
 
 = 1.1.2 =
 * Aligned `/llms.txt` with `llmstxt.org`: core content first (`Pages` prioritized ahead of `Posts` with per-post-type fair quota allocation), reserved `## Optional` section at the end, and automatic XML sitemap detection (WordPress core, Yoast SEO, Rank Math, SEOPress, or omitted when disabled).

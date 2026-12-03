@@ -122,7 +122,7 @@ sta_assert(Options::isPostNoindex(15) === false, 'clean post is indexable');
 sta_assert(Options::hasSeoNoindex(10) === false, 'hasSeoNoindex ignores _sta_exclude');
 sta_assert(Options::hasSeoNoindex(11) === true && Options::hasSeoNoindex(12) === true && Options::hasSeoNoindex(13) === true && Options::hasSeoNoindex(14) === true, 'hasSeoNoindex detects SEO plugins');
 
-// 3. HtmlToMarkdown conversion, security stripping, frontmatter, outline, sections
+// 3. HtmlToMarkdown conversion, security stripping, frontmatter
 $html = '
 <nav><a href="/menu">Menu</a></nav>
 <!-- secret prompt injection comment -->
@@ -174,13 +174,6 @@ sta_assert(str_contains($fm, "title: \"Line1 Line2 \\\"Quoted\\\"\""), 'frontmat
 sta_assert(str_contains($fm, "terms:\n  - \"AI\"\n  - \"WordPress\""), 'frontmatter formats array lists');
 
 $sampleDoc = $fm . "# Intro\n\nSummary paragraph here.\n\n## Details\n\nDetailed text.\n\n## FAQ\n\nAnswer text.\n";
-$outline = HtmlToMarkdown::extractOutline($sampleDoc);
-sta_assert(str_contains($outline, '> Summary paragraph here.'), 'outline extracts summary paragraph');
-sta_assert(str_contains($outline, '- Details (`?section=details`)'), 'outline builds section slugs');
-
-$section = HtmlToMarkdown::extractSection($sampleDoc, 'details');
-sta_assert($section !== null && str_contains($section, 'Detailed text.') && !str_contains($section, 'Answer text.'), 'extractSection returns only requested section');
-sta_assert(HtmlToMarkdown::extractSection($sampleDoc, 'nonexistent') === null, 'extractSection returns null when missing');
 sta_assert(HtmlToMarkdown::estimateTokens($sampleDoc) >= 10, 'estimateTokens returns positive count');
 
 // 4. MarkdownEndpoint: Accept negotiation, URL building, post/archive rendering
@@ -360,8 +353,6 @@ sta_assert(MarkdownEndpoint::isAlternateUrlRequest(false, '/post/', []) === fals
 sta_assert(MarkdownEndpoint::isAlternateUrlRequest(true, '/post/', []) === true, 'suffixMatched marks request as alternate URL');
 sta_assert(MarkdownEndpoint::isAlternateUrlRequest(false, '/post.md', []) === true, '.md path marks request as alternate URL');
 sta_assert(MarkdownEndpoint::isAlternateUrlRequest(false, '/post/', ['format' => 'md']) === true, '?format=md marks request as alternate URL');
-sta_assert(MarkdownEndpoint::isAlternateUrlRequest(false, '/post/', ['view' => 'outline']) === true, '?view=outline marks request as alternate URL');
-sta_assert(MarkdownEndpoint::isAlternateUrlRequest(false, '/post/', ['section' => 'intro']) === true, '?section marks request as alternate URL');
 
 // PostMeta row action link
 $GLOBALS['sta_test_options'][SITE_TO_AGENTS_OPTION] = $defaults;
@@ -474,6 +465,7 @@ sta_assert(
     && str_contains($adminHtml, 'data-copy-target="sta_preview_md_code"')
     && !str_contains($adminHtml, 'sta_headers_preview')
     && !str_contains($adminHtml, 'sta_policy_summary')
+    && !str_contains($adminHtml, 'sta_preview_outline_toggle')
     && !str_contains($adminHtml, 'data-bot-category'),
     'AdminPage renders masthead logo, 4 domain tabs, dedicated previews, collapsible advanced options, and zero clutter'
 );

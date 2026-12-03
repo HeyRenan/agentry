@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.1.3] - 2026-12-03
+
+### Removed
+- Removed the non-standard `?view=outline` and `?section=<slug>` query parameters, `HtmlToMarkdown::extractOutline()` / `extractSection()` / `slugify()`, and the **Outline** toggle from the Markdown live preview to keep the plugin focused on standard protocols.
+
 ## [1.1.2] - 2026-12-02
 
 ### Added

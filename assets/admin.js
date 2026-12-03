@@ -13,7 +13,6 @@
     const statusLabel = document.getElementById('sta_status_label');
     const signalPreview = document.getElementById('sta_signal_preview');
     const mdCode = document.getElementById('sta_preview_md_code');
-    const outlineToggle = document.getElementById('sta_preview_outline_toggle');
     const postSelect = document.getElementById('sta_preview_post_select');
     const mdOpenLink = document.getElementById('sta_preview_md_open');
     const llmsSelect = document.getElementById('sta_preview_llms_select');
@@ -214,16 +213,13 @@
       const enabled = isChecked('sta_enabled');
       const mdEnabled = enabled && isChecked('sta_markdown_enabled');
       const withFm = isChecked('sta_include_frontmatter');
-      const isOutline = Boolean(outlineToggle?.checked);
 
       let approx = 0;
       if (mdCode) {
         if (!mdEnabled) {
           mdCode.textContent = '# Markdown endpoints are currently disabled.';
         } else {
-          const text = isOutline
-            ? (withFm ? previewRoot.dataset.mdOutline : previewRoot.dataset.mdOutlineNofm) || ''
-            : (withFm ? previewRoot.dataset.mdFull : previewRoot.dataset.mdNofm) || '';
+          const text = (withFm ? previewRoot.dataset.mdFull : previewRoot.dataset.mdNofm) || '';
           mdCode.textContent = text;
           approx = Math.max(1, Math.ceil(text.length / 4));
         }
@@ -416,7 +412,7 @@
 
         const payload = {
           plugin: 'site-to-agents',
-          version: transferWrap.getAttribute('data-version') || '1.1.2',
+          version: transferWrap.getAttribute('data-version') || '1.1.3',
           settings,
         };
         const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -521,7 +517,6 @@
       if (
         event.target instanceof Element
         && (event.target.id === 'sta_preview_post_select'
-          || event.target.id === 'sta_preview_outline_toggle'
           || event.target.id === 'sta_preview_llms_select')
       ) {
         return;
@@ -534,7 +529,6 @@
         el.hidden = true;
       });
     });
-    outlineToggle?.addEventListener('change', updatePreview);
     llmsSelect?.addEventListener('change', updatePreview);
 
     postSelect?.addEventListener('change', async () => {
@@ -570,8 +564,6 @@
         const d = json.data;
         previewRoot.dataset.mdFull = d.full || '';
         previewRoot.dataset.mdNofm = d.no_frontmatter || '';
-        previewRoot.dataset.mdOutline = d.outline || '';
-        previewRoot.dataset.mdOutlineNofm = d.outline_no_fm || '';
         previewRoot.dataset.mdSavings = String(d.savings || 0);
         if (mdOpenLink && d.url) {
           mdOpenLink.href = d.url;
