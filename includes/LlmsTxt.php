@@ -512,8 +512,10 @@ final class LlmsTxt
             header('Content-Signal: ' . $signal);
         }
 
-        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Raw text/markdown response; HTML escaping corrupts Markdown syntax.
-        echo $content;
+        if (!Options::isHeadRequest()) {
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Raw text/markdown response; HTML escaping corrupts Markdown syntax.
+            echo $content;
+        }
         exit;
     }
 }

@@ -2,7 +2,7 @@
 
 return [
     'translation-revision-date' => '2026-12-01 17:38-0300',
-    'generator'                 => 'Site to Agents 1.1.3',
+    'generator'                 => 'Site to Agents 1.1.4',
     'plural-forms'              => 'nplurals=2; plural=(n > 1);',
     'language'                  => 'pt_BR',
     'messages'                  => [
@@ -184,7 +184,7 @@ return [
         'Delivery & discovery'                                                           => 'Entrega e descoberta',
         'Content & safety'                                                               => 'Conteúdo e segurança',
         'Curated Markdown roadmap of your site for AI crawlers.'                         => 'Mapa em Markdown do seu site para crawlers de IA.',
-        '5–200 entries (default: 50). Core pages are always prioritized.'                => '5–200 entradas (padrão: 50). Páginas principais têm prioridade.',
+        '5–200 entries (default: 50). Pages come first (by Page Order), then recently updated posts, split evenly across post types.' => '5–200 entradas (padrão: 50). Páginas vêm primeiro (por Ordem), depois posts atualizados, divididos igualmente entre tipos.',
         'Optional custom Markdown added before the ## Optional section of /llms.txt.'    => 'Markdown customizado opcional inserido antes de ## Optional no /llms.txt.',
         'Full content archive (/llms-full.txt)'                                          => 'Arquivo completo (/llms-full.txt)',
         'Serve all eligible posts in a single Markdown document. Best for small or medium sites.' => 'Entrega todos os posts elegíveis em um único Markdown. Ideal para sites pequenos ou médios.',

@@ -4,7 +4,7 @@ Tags: ai agents, markdown, llms.txt, content-signal, llm
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 1.1.3
+Stable tag: 1.1.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -47,6 +47,12 @@ Site to Agents includes a built-in **Health Check** that simulates both a browse
 3. Permissions & Cache tab with Content-Signal controls, Cache TTL, JSON export/import, and reset actions.
 
 == Changelog ==
+
+= 1.1.4 =
+* Returned HTTP 404 (`text/markdown`, `X-Robots-Tag: noindex`) instead of falling through to HTML on `.md` URLs for excluded, private, or unavailable content.
+* Added RFC 9110 `HEAD` support across Markdown, `/llms.txt`, and `/llms-full.txt` responses (headers without body).
+* Improved cache invalidation for SEO plugin `noindex` meta changes (Yoast, Rank Math, SEOPress, AIOSEO), comment changes when comments are enabled, and archive Markdown transients (`/index.md`, taxonomy archives).
+* Clarified the `Max entries` ordering and fair-quota hint in the `llms.txt` settings tab.
 
 = 1.1.3 =
 * Removed the non-standard `?view=outline` and `?section=<slug>` progressive query views along with the Markdown preview Outline toggle to keep endpoints and admin UI focused on standard protocols (`Accept: text/markdown`, `.md`, `/llms.txt`, `/llms-full.txt`).

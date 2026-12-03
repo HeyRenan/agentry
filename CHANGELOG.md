@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.1.4] - 2026-12-03
+
+### Fixed
+- `.md` requests for excluded, password-protected, or unavailable pages now return HTTP `404` (`text/markdown; charset=utf-8`, `X-Robots-Tag: noindex`) instead of falling back to HTML.
+- `HEAD` requests to Markdown, `/llms.txt`, and `/llms-full.txt` endpoints now omit response bodies per RFC 9110.
+- Cache invalidation now refreshes posts on SEO `noindex` meta updates (Yoast, Rank Math, SEOPress, AIOSEO), refreshes posts on comment updates when `include_comments` is enabled, and rotates archive Markdown cache keys (`/index.md`, taxonomy archives) on post or term changes.
+
+### Changed
+- Clarified the **Max entries** hint in **Settings -> Site to Agents -> llms.txt** to document Page Order priority, modified-date sorting, and equal per-type quota splitting.
+
 ## [1.1.3] - 2026-12-03
 
 ### Removed

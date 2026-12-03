@@ -538,7 +538,7 @@ final class AdminPage
                             max="200"
                             step="1"
                         >
-                        <p class="sta-hint"><?php esc_html_e('5–200 entries (default: 50). Core pages are always prioritized.', 'site-to-agents'); ?></p>
+                        <p class="sta-hint"><?php esc_html_e('5–200 entries (default: 50). Pages come first (by Page Order), then recently updated posts, split evenly across post types.', 'site-to-agents'); ?></p>
                     </div>
                 </div>
             </section>

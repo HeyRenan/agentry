@@ -80,6 +80,8 @@ $key42 = Options::postCacheKey(42);
 $key99 = Options::postCacheKey(99);
 $llmsIdxKey = Options::llmsCacheKey(false);
 $llmsFullKey = Options::llmsCacheKey(true);
+$archiveKeyBefore = Options::archiveCacheKey('/index.md');
+sta_assert(Options::archiveCacheKey('/index.md') === $archiveKeyBefore, 'archiveCacheKey is deterministic without invalidation');
 set_transient($key42, 'md-42');
 set_transient($key99, 'md-99');
 set_transient($llmsIdxKey, 'llms-idx');
@@ -88,6 +90,25 @@ Options::invalidatePostCache(42);
 sta_assert(get_transient($key42) === false, 'invalidatePostCache clears target post transient');
 sta_assert(get_transient($key99) === 'md-99', 'invalidatePostCache preserves other post transients');
 sta_assert(get_transient($llmsIdxKey) === false && get_transient($llmsFullKey) === false, 'invalidatePostCache clears llms transients');
+$archiveKeyAfterPost = Options::archiveCacheKey('/index.md');
+sta_assert($archiveKeyAfterPost !== $archiveKeyBefore, 'invalidatePostCache rotates archive cache key');
+Options::invalidateArchiveCache();
+sta_assert(Options::archiveCacheKey('/index.md') !== $archiveKeyAfterPost, 'invalidateArchiveCache rotates archive cache key');
+
+$prevMethod = $_SERVER['REQUEST_METHOD'] ?? null;
+unset($_SERVER['REQUEST_METHOD']);
+sta_assert(Options::isHeadRequest() === false, 'isHeadRequest returns false when unset');
+$_SERVER['REQUEST_METHOD'] = 'GET';
+sta_assert(Options::isHeadRequest() === false, 'isHeadRequest returns false for GET');
+$_SERVER['REQUEST_METHOD'] = 'HEAD';
+sta_assert(Options::isHeadRequest() === true, 'isHeadRequest returns true for HEAD');
+$_SERVER['REQUEST_METHOD'] = 'head';
+sta_assert(Options::isHeadRequest() === true, 'isHeadRequest is case-insensitive for head');
+if ($prevMethod === null) {
+    unset($_SERVER['REQUEST_METHOD']);
+} else {
+    $_SERVER['REQUEST_METHOD'] = $prevMethod;
+}
 
 sta_assert(Options::etagMatches('"abc"', '"abc"') === true, 'etagMatches exact match');
 sta_assert(Options::etagMatches('"abc"', 'W/"abc"') === true, 'etagMatches weak ETag prefix');
@@ -377,9 +398,29 @@ sta_assert(PostMeta::sanitizeExcludeMeta('0') === '' && PostMeta::sanitizeExclud
 $keyPost42 = Options::postCacheKey(42);
 set_transient($keyPost42, 'cached-42');
 $postMeta->onMetaChanged(1, 42, '_unrelated_key', 'x');
+$postMeta->onMetaChanged(1, 42, '_edit_lock', '123:1');
 sta_assert(get_transient($keyPost42) === 'cached-42', 'onMetaChanged ignores unrelated meta keys');
-$postMeta->onMetaChanged(1, 42, '_sta_exclude', '1');
-sta_assert(get_transient($keyPost42) === false, 'onMetaChanged invalidates post cache for _sta_exclude');
+foreach (Options::EXCLUSION_META_KEYS as $exclKey) {
+    set_transient($keyPost42, 'cached-42');
+    $postMeta->onMetaChanged(1, 42, $exclKey, '1');
+    sta_assert(get_transient($keyPost42) === false, 'onMetaChanged invalidates post cache for ' . $exclKey);
+}
+
+// Comment cache invalidation respects include_comments setting
+$GLOBALS['sta_test_options'][SITE_TO_AGENTS_OPTION] = array_merge($defaults, ['include_comments' => false]);
+set_transient($keyPost42, 'cached-42');
+MarkdownEndpoint::onCommentCountUpdated(42);
+MarkdownEndpoint::onEditComment(1, ['comment_post_ID' => 42]);
+sta_assert(get_transient($keyPost42) === 'cached-42', 'comment hooks skip cache invalidation when include_comments is false');
+
+$GLOBALS['sta_test_options'][SITE_TO_AGENTS_OPTION] = array_merge($defaults, ['include_comments' => true]);
+set_transient($keyPost42, 'cached-42');
+MarkdownEndpoint::onCommentCountUpdated(42);
+sta_assert(get_transient($keyPost42) === false, 'onCommentCountUpdated invalidates post cache when include_comments is true');
+set_transient($keyPost42, 'cached-42');
+MarkdownEndpoint::onEditComment(1, ['comment_post_ID' => 42]);
+sta_assert(get_transient($keyPost42) === false, 'onEditComment invalidates post cache when include_comments is true');
+$GLOBALS['sta_test_options'][SITE_TO_AGENTS_OPTION] = $defaults;
 
 ob_start();
 $postMeta->renderMetaBox($post);

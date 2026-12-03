@@ -58,7 +58,7 @@ final class PostMeta
 
     public function onMetaChanged(mixed $metaId, int $objectId, string $metaKey, mixed $metaValue): void
     {
-        if ($metaKey === '_sta_exclude') {
+        if (in_array($metaKey, Options::EXCLUSION_META_KEYS, true)) {
             Options::invalidatePostCache($objectId);
         }
     }

@@ -21,6 +21,11 @@ final class MarkdownEndpoint
         add_action('save_post', [self::class, 'onSavePost']);
         add_action('deleted_post', [self::class, 'onDeletedPost']);
         add_action('transition_post_status', [self::class, 'onTransitionPostStatus'], 10, 3);
+        add_action('wp_update_comment_count', [self::class, 'onCommentCountUpdated'], 10, 1);
+        add_action('edit_comment', [self::class, 'onEditComment'], 10, 2);
+        add_action('created_term', [Options::class, 'invalidateArchiveCache']);
+        add_action('edited_term', [Options::class, 'invalidateArchiveCache']);
+        add_action('delete_term', [Options::class, 'invalidateArchiveCache']);
         add_action('add_option_' . SITE_TO_AGENTS_OPTION, [Options::class, 'bumpCacheVersion']);
         add_action('update_option_' . SITE_TO_AGENTS_OPTION, [Options::class, 'bumpCacheVersion']);
         add_action('delete_option_' . SITE_TO_AGENTS_OPTION, [Options::class, 'bumpCacheVersion']);
@@ -40,6 +45,36 @@ final class MarkdownEndpoint
     {
         if ($newStatus !== $oldStatus) {
             Options::invalidatePostCache((int) $post->ID);
+        }
+    }
+
+    public static function onCommentCountUpdated(int $postId): void
+    {
+        if ($postId > 0 && !empty(Options::get()['include_comments'])) {
+            Options::invalidatePostCache($postId);
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    public static function onEditComment(int $commentId, array $data = []): void
+    {
+        if (empty(Options::get()['include_comments'])) {
+            return;
+        }
+
+        $postId = isset($data['comment_post_ID']) && is_numeric($data['comment_post_ID'])
+            ? (int) $data['comment_post_ID']
+            : 0;
+        if ($postId <= 0 && function_exists('get_comment')) {
+            $comment = get_comment($commentId);
+            if (is_object($comment) && isset($comment->comment_post_ID)) {
+                $postId = (int) $comment->comment_post_ID;
+            }
+        }
+        if ($postId > 0) {
+            Options::invalidatePostCache($postId);
         }
     }
 
@@ -169,6 +204,18 @@ final class MarkdownEndpoint
 
         $markdown = $this->resolveCurrentViewMarkdown($options);
         if ($markdown === null) {
+            if ($this->suffixMatched) {
+                status_header(404);
+                header('Content-Type: text/markdown; charset=utf-8');
+                header('Vary: Accept');
+                header('X-Site-To-Agents: 1');
+                header('X-Robots-Tag: noindex', true);
+                header('Cache-Control: no-cache', true);
+                if (!Options::isHeadRequest()) {
+                    echo "# Not Found\n\nMarkdown is not available for this URL.\n";
+                }
+                exit;
+            }
             return;
         }
 
@@ -217,8 +264,10 @@ final class MarkdownEndpoint
             header('Content-Signal: ' . $signal);
         }
 
-        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Raw text/markdown response; HTML escaping corrupts Markdown syntax.
-        echo $markdown;
+        if (!Options::isHeadRequest()) {
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Raw text/markdown response; HTML escaping corrupts Markdown syntax.
+            echo $markdown;
+        }
         exit;
     }
 

@@ -11,6 +11,14 @@ if (!defined('ABSPATH')) {
 final class Options
 {
     public const SIGNAL_VALUES = ['yes', 'no'];
+    public const EXCLUSION_META_KEYS = [
+        '_sta_exclude',
+        '_yoast_wpseo_meta-robots-noindex',
+        'rank_math_robots',
+        '_seopress_robots_index',
+        '_aioseo_robots_noindex',
+    ];
+    private const ARCHIVE_VERSION_TRANSIENT = 'sta_md_archive_ver';
 
     /**
      * Return default plugin options.
@@ -126,9 +134,33 @@ final class Options
         return 'sta_md_' . md5(self::cacheVersion() . '|post|' . $postId);
     }
 
+    public static function archiveCacheVersion(): string
+    {
+        if (function_exists('get_transient')) {
+            $version = get_transient(self::ARCHIVE_VERSION_TRANSIENT);
+            if (is_string($version) && $version !== '') {
+                return $version;
+            }
+        }
+
+        $version = self::cacheVersion() . '-' . sprintf('%.6f', microtime(true)) . '-' . wp_rand(100, 999);
+        if (function_exists('set_transient')) {
+            set_transient(self::ARCHIVE_VERSION_TRANSIENT, $version, 86400);
+        }
+
+        return $version;
+    }
+
+    public static function invalidateArchiveCache(): void
+    {
+        if (function_exists('delete_transient')) {
+            delete_transient(self::ARCHIVE_VERSION_TRANSIENT);
+        }
+    }
+
     public static function archiveCacheKey(string $path): string
     {
-        return 'sta_md_' . md5(self::cacheVersion() . '|archive|' . $path);
+        return 'sta_md_' . md5(self::archiveCacheVersion() . '|archive|' . $path);
     }
 
     public static function llmsCacheKey(bool $isFull): string
@@ -157,6 +189,7 @@ final class Options
         if (function_exists('delete_transient')) {
             delete_transient(self::postCacheKey($postId));
             self::invalidateLlmsCache();
+            self::invalidateArchiveCache();
         }
     }
 
@@ -279,6 +312,11 @@ final class Options
         }
 
         return sanitize_text_field(wp_unslash($_SERVER[$key]));
+    }
+
+    public static function isHeadRequest(): bool
+    {
+        return strtoupper(self::serverString('REQUEST_METHOD', 'GET')) === 'HEAD';
     }
 
     /**
