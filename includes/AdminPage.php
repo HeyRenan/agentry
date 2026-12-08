@@ -15,7 +15,7 @@ final class AdminPage
     private const RESET_ACTION = 'site_to_agents_reset';
     private const PURGE_ACTION = 'site_to_agents_purge';
     private const PREVIEW_AJAX_ACTION = 'site_to_agents_preview_post';
-    private const PREVIEW_NONCE_ACTION = 'sta_preview_post';
+    private const PREVIEW_NONCE_ACTION = 'site_to_agents_preview_post';
 
     public function register(): void
     {
@@ -104,7 +104,7 @@ final class AdminPage
         update_option(SITE_TO_AGENTS_OPTION, Options::defaults(), true);
         Options::bumpCacheVersion();
 
-        wp_safe_redirect(add_query_arg('sta_notice', 'reset', admin_url('options-general.php?page=' . self::PAGE_SLUG)));
+        wp_safe_redirect(add_query_arg('site_to_agents_notice', 'reset', admin_url('options-general.php?page=' . self::PAGE_SLUG)));
         exit;
     }
 
@@ -118,7 +118,7 @@ final class AdminPage
 
         Options::bumpCacheVersion();
 
-        wp_safe_redirect(add_query_arg('sta_notice', 'purged', admin_url('options-general.php?page=' . self::PAGE_SLUG)));
+        wp_safe_redirect(add_query_arg('site_to_agents_notice', 'purged', admin_url('options-general.php?page=' . self::PAGE_SLUG)));
         exit;
     }
 
@@ -154,7 +154,7 @@ final class AdminPage
 
         $options = Options::get();
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only status flag after nonce-verified redirect.
-        $notice = isset($_GET['sta_notice']) && is_string($_GET['sta_notice']) ? sanitize_key(wp_unslash($_GET['sta_notice'])) : '';
+        $notice = isset($_GET['site_to_agents_notice']) && is_string($_GET['site_to_agents_notice']) ? sanitize_key(wp_unslash($_GET['site_to_agents_notice'])) : '';
         $sample = $this->samplePreviewData($options);
         $homeUrl = home_url('/');
         $isEnabled = !empty($options['enabled']);

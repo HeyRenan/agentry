@@ -130,7 +130,7 @@
 
     const { editPost } = useDispatch('core/editor');
     const labels = cfg.labels || {};
-    const excluded = postState.meta._sta_exclude === '1';
+    const excluded = postState.meta._site_to_agents_exclude === '1';
     const hasPassword = Boolean(postState.password);
     const isPublished = postState.status === 'publish';
 
@@ -206,7 +206,7 @@
             editPost({
               meta: {
                 ...postState.meta,
-                _sta_exclude: next ? '1' : '',
+                _site_to_agents_exclude: next ? '1' : '',
               },
             });
           },

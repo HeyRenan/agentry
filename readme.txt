@@ -2,9 +2,9 @@
 Contributors: heyrenan
 Tags: ai agents, markdown, llms.txt, content-signal, llm
 Requires at least: 6.7
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.1.4
+Stable tag: 1.1.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -21,7 +21,7 @@ Site to Agents prepares any WordPress site for AI assistants and LLM crawlers wi
 * **`/llms.txt` & `/llms-full.txt`**: Dynamic Markdown site guide honoring SEO `noindex` rules and per-post exclusions
 * **`Content-Signal` & Discovery**: Emits `Content-Signal` (`search`, `ai-input`, `ai-train`), RFC 8288 `Link` headers, and `<link rel="alternate" type="text/markdown">` without touching `robots.txt`
 * **Live Preview & Health Check**: Real-time `Markdown` and `/llms.txt` previews (including page switcher and token-savings badge) plus a live loopback Health Check in **Settings -> Site to Agents**
-* **Clean footprint**: Zero frontend scripts, single autoloaded option, JSON export/import, `pt_BR` translation, and complete cleanup on uninstall
+* **Clean footprint**: Zero frontend scripts, single autoloaded option, JSON export/import, and complete cleanup on uninstall
 
 == Installation ==
 
@@ -47,6 +47,11 @@ Site to Agents includes a built-in **Health Check** that simulates both a browse
 3. Permissions & Cache tab with Content-Signal controls, Cache TTL, JSON export/import, and reset actions.
 
 == Changelog ==
+
+= 1.1.5 =
+* Removed bundled translation files so translations are managed via translate.wordpress.org.
+* Standardized internal post meta, transient, nonce, and query parameter prefixes to `site_to_agents_*` for WordPress.org compliance.
+* Hardened explicit query/POST sanitization and verified compatibility with WordPress 7.2.
 
 = 1.1.4 =
 * Returned HTTP 404 (`text/markdown`, `X-Robots-Tag: noindex`) instead of falling through to HTML on `.md` URLs for excluded, private, or unavailable content.

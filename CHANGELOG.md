@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.1.5] - 2026-12-08
+
+### Changed
+- Removed bundled translation files (`languages/`) and custom `load_textdomain()` loader so translations are managed via translate.wordpress.org.
+- Standardized internal post meta (`_site_to_agents_exclude`), transient (`site_to_agents_md_*`, `site_to_agents_llms_*`), nonce, and query/POST parameter prefixes to `site_to_agents_*`.
+- Updated `Tested up to` to WordPress `7.2`.
+
+### Fixed
+- Hardened explicit `$_GET['format']` and Classic Editor `$_POST` sanitization for WordPress Plugin Check compliance.
+
 ## [1.1.4] - 2026-12-03
 
 ### Fixed

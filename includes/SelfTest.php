@@ -11,7 +11,7 @@ if (!defined('ABSPATH')) {
 final class SelfTest
 {
     public const AJAX_ACTION = 'site_to_agents_selftest';
-    public const NONCE_ACTION = 'sta_selftest';
+    public const NONCE_ACTION = 'site_to_agents_selftest';
 
     public function register(): void
     {

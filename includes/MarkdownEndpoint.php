@@ -195,8 +195,11 @@ final class MarkdownEndpoint
         $requestUri = Options::serverString('REQUEST_URI', '/');
         $path = Options::normalizeRequestPath($requestUri, home_url('/'));
 
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Public content negotiation query parameters.
-        $queryParams = $_GET;
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Public content negotiation query parameter.
+        $format = isset($_GET['format']) && is_string($_GET['format'])
+            ? sanitize_key(wp_unslash($_GET['format']))
+            : '';
+        $queryParams = $format !== '' ? ['format' => $format] : [];
 
         if (!$this->suffixMatched && !self::isMarkdownRequest($options, $accept, $path, $queryParams)) {
             return;

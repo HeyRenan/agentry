@@ -12,13 +12,13 @@ final class Options
 {
     public const SIGNAL_VALUES = ['yes', 'no'];
     public const EXCLUSION_META_KEYS = [
-        '_sta_exclude',
+        '_site_to_agents_exclude',
         '_yoast_wpseo_meta-robots-noindex',
         'rank_math_robots',
         '_seopress_robots_index',
         '_aioseo_robots_noindex',
     ];
-    private const ARCHIVE_VERSION_TRANSIENT = 'sta_md_archive_ver';
+    private const ARCHIVE_VERSION_TRANSIENT = 'site_to_agents_md_archive_ver';
 
     /**
      * Return default plugin options.
@@ -131,7 +131,7 @@ final class Options
 
     public static function postCacheKey(int $postId): string
     {
-        return 'sta_md_' . md5(self::cacheVersion() . '|post|' . $postId);
+        return 'site_to_agents_md_' . md5(self::cacheVersion() . '|post|' . $postId);
     }
 
     public static function archiveCacheVersion(): string
@@ -160,12 +160,12 @@ final class Options
 
     public static function archiveCacheKey(string $path): string
     {
-        return 'sta_md_' . md5(self::archiveCacheVersion() . '|archive|' . $path);
+        return 'site_to_agents_md_' . md5(self::archiveCacheVersion() . '|archive|' . $path);
     }
 
     public static function llmsCacheKey(bool $isFull): string
     {
-        return 'sta_llms_' . md5(self::cacheVersion() . ($isFull ? '|full' : '|index'));
+        return 'site_to_agents_llms_' . md5(self::cacheVersion() . ($isFull ? '|full' : '|index'));
     }
 
     public static function invalidatePostCache(int $postId): void
@@ -246,7 +246,7 @@ final class Options
             return false;
         }
 
-        if (get_post_meta($postId, '_sta_exclude', true) === '1') {
+        if (get_post_meta($postId, '_site_to_agents_exclude', true) === '1') {
             return true;
         }
 

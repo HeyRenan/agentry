@@ -10,8 +10,8 @@ if (!defined('ABSPATH')) {
 
 final class PostMeta
 {
-    private const NONCE_ACTION = 'sta_post_meta_save';
-    private const NONCE_NAME = 'sta_post_meta_nonce';
+    private const NONCE_ACTION = 'site_to_agents_post_meta_save';
+    private const NONCE_NAME = 'site_to_agents_post_meta_nonce';
 
     public function register(): void
     {
@@ -37,7 +37,7 @@ final class PostMeta
         $postTypes = is_array($options['post_types'] ?? null) ? $options['post_types'] : ['post', 'page'];
 
         foreach ($postTypes as $postType) {
-            register_post_meta($postType, '_sta_exclude', [
+            register_post_meta($postType, '_site_to_agents_exclude', [
                 'type'              => 'string',
                 'single'            => true,
                 'default'           => '',
@@ -204,7 +204,7 @@ final class PostMeta
     public function renderMetaBox(\WP_Post $post): void
     {
         wp_nonce_field(self::NONCE_ACTION, self::NONCE_NAME);
-        $excluded = get_post_meta((int) $post->ID, '_sta_exclude', true) === '1';
+        $excluded = get_post_meta((int) $post->ID, '_site_to_agents_exclude', true) === '1';
         $options = Options::get();
         $labels = $this->editorLabels();
         $seoNoindex = !empty($options['respect_noindex']) && Options::hasSeoNoindex((int) $post->ID);
@@ -239,7 +239,7 @@ final class PostMeta
             </div>
 
             <label class="sta-meta-toggle">
-                <input type="checkbox" name="sta_exclude" value="1" <?php checked($excluded, true); ?>>
+                <input type="checkbox" name="site_to_agents_exclude" value="1" <?php checked($excluded, true); ?>>
                 <span>
                     <strong><?php echo esc_html($labels['toggleLabel']); ?></strong>
                     <span class="sta-meta-toggle__help"><?php echo esc_html($labels['toggleHelp']); ?></span>
@@ -279,13 +279,15 @@ final class PostMeta
             return;
         }
 
-        $newExcluded = isset($_POST['sta_exclude']) && $_POST['sta_exclude'] === '1';
-        $prevExcluded = get_post_meta($postId, '_sta_exclude', true) === '1';
+        $newExcluded = isset($_POST['site_to_agents_exclude'])
+            && is_string($_POST['site_to_agents_exclude'])
+            && sanitize_text_field(wp_unslash($_POST['site_to_agents_exclude'])) === '1';
+        $prevExcluded = get_post_meta($postId, '_site_to_agents_exclude', true) === '1';
 
         if ($newExcluded) {
-            update_post_meta($postId, '_sta_exclude', '1');
+            update_post_meta($postId, '_site_to_agents_exclude', '1');
         } else {
-            delete_post_meta($postId, '_sta_exclude');
+            delete_post_meta($postId, '_site_to_agents_exclude');
         }
 
         if ($newExcluded !== $prevExcluded) {

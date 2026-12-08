@@ -128,19 +128,19 @@ $GLOBALS['sta_test_filters'] = [];
 sta_assert(Options::normalizeRequestPath('/blog/llms.txt?foo=1', 'https://example.test/blog/') === '/llms.txt', 'normalizeRequestPath strips subdir and query');
 sta_assert(Options::normalizeRequestPath('/hello-world.md', 'https://example.test/') === '/hello-world.md', 'normalizeRequestPath keeps root-level .md path');
 
-$GLOBALS['sta_test_post_meta'][10] = ['_sta_exclude' => '1'];
+$GLOBALS['sta_test_post_meta'][10] = ['_site_to_agents_exclude' => '1'];
 $GLOBALS['sta_test_post_meta'][11] = ['_yoast_wpseo_meta-robots-noindex' => '1'];
 $GLOBALS['sta_test_post_meta'][12] = ['rank_math_robots' => ['index', 'noindex']];
 $GLOBALS['sta_test_post_meta'][13] = ['_seopress_robots_index' => 'yes'];
 $GLOBALS['sta_test_post_meta'][14] = ['_aioseo_robots_noindex' => '1'];
 $GLOBALS['sta_test_post_meta'][15] = [];
-sta_assert(Options::isPostNoindex(10) === true, 'detects _sta_exclude');
+sta_assert(Options::isPostNoindex(10) === true, 'detects _site_to_agents_exclude');
 sta_assert(Options::isPostNoindex(11) === true, 'detects Yoast noindex');
 sta_assert(Options::isPostNoindex(12) === true, 'detects Rank Math noindex');
 sta_assert(Options::isPostNoindex(13) === true, 'detects SEOPress noindex');
 sta_assert(Options::isPostNoindex(14) === true, 'detects AIOSEO noindex');
 sta_assert(Options::isPostNoindex(15) === false, 'clean post is indexable');
-sta_assert(Options::hasSeoNoindex(10) === false, 'hasSeoNoindex ignores _sta_exclude');
+sta_assert(Options::hasSeoNoindex(10) === false, 'hasSeoNoindex ignores _site_to_agents_exclude');
 sta_assert(Options::hasSeoNoindex(11) === true && Options::hasSeoNoindex(12) === true && Options::hasSeoNoindex(13) === true && Options::hasSeoNoindex(14) === true, 'hasSeoNoindex detects SEO plugins');
 
 // 3. HtmlToMarkdown conversion, security stripping, frontmatter
@@ -428,7 +428,7 @@ $metaBoxHtml = (string) ob_get_clean();
 sta_assert(
     str_contains($metaBoxHtml, 'class="sta-meta-box"')
     && str_contains($metaBoxHtml, 'class="sta-editor-status"')
-    && str_contains($metaBoxHtml, 'name="sta_exclude"')
+    && str_contains($metaBoxHtml, 'name="site_to_agents_exclude"')
     && str_contains($metaBoxHtml, 'agent-guide.md'),
     'PostMeta::renderMetaBox renders styled Classic Editor fallback'
 );
