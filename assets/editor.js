@@ -1,5 +1,5 @@
 (() => {
-  const cfg = window.siteToAgentsEditor || null;
+  const cfg = window.agentryEditor || null;
   const pluginsApi = window.wp?.plugins;
   const editorApi = window.wp?.editor?.PluginDocumentSettingPanel
     ? window.wp.editor
@@ -112,7 +112,7 @@
     return ok;
   }
 
-  function SiteToAgentsDocumentPanel() {
+  function AgentryDocumentPanel() {
     const [copied, setCopied] = useState(false);
 
     const postState = useSelect((select) => {
@@ -130,7 +130,7 @@
 
     const { editPost } = useDispatch('core/editor');
     const labels = cfg.labels || {};
-    const excluded = postState.meta._site_to_agents_exclude === '1';
+    const excluded = postState.meta._agentry_exclude === '1';
     const hasPassword = Boolean(postState.password);
     const isPublished = postState.status === 'publish';
 
@@ -173,27 +173,27 @@
     return el(
       PluginDocumentSettingPanel,
       {
-        name: 'site-to-agents-panel',
-        title: labels.panelTitle || 'Site to Agents',
+        name: 'agentry-panel',
+        title: labels.panelTitle || 'Agentry',
         icon: brandIcon,
-        className: 'sta-editor-panel',
+        className: 'agentry-editor-panel',
       },
       el(
         Fragment,
         null,
         el(
           'div',
-          { className: 'sta-editor-status' },
+          { className: 'agentry-editor-status' },
           el(
             'span',
-            { className: 'sta-editor-status__state' },
-            el('span', { className: `sta-editor-dot is-${statusTone}`, 'aria-hidden': 'true' }),
+            { className: 'agentry-editor-status__state' },
+            el('span', { className: `agentry-editor-dot is-${statusTone}`, 'aria-hidden': 'true' }),
             el('span', null, statusText)
           ),
           tokens > 0 &&
             el(
               'span',
-              { className: 'sta-editor-tokens' },
+              { className: 'agentry-editor-tokens' },
               `~${tokens} ${labels.tokensSuffix || 'tokens'}`
             )
         ),
@@ -206,7 +206,7 @@
             editPost({
               meta: {
                 ...postState.meta,
-                _site_to_agents_exclude: next ? '1' : '',
+                _agentry_exclude: next ? '1' : '',
               },
             });
           },
@@ -214,11 +214,11 @@
         mdUrl &&
           el(
             'div',
-            { className: 'sta-editor-actions' },
+            { className: 'agentry-editor-actions' },
             el(
               'a',
               {
-                className: 'sta-editor-btn',
+                className: 'agentry-editor-btn',
                 href: mdUrl,
                 target: '_blank',
                 rel: 'noopener noreferrer',
@@ -229,7 +229,7 @@
               'button',
               {
                 type: 'button',
-                className: `sta-editor-btn${copied ? ' is-copied' : ''}`,
+                className: `agentry-editor-btn${copied ? ' is-copied' : ''}`,
                 onClick: handleCopy,
               },
               copied ? labels.copied || 'Copied' : labels.copyUrl || 'Copy .md URL'
@@ -239,7 +239,7 @@
     );
   }
 
-  registerPlugin('site-to-agents', {
-    render: SiteToAgentsDocumentPanel,
+  registerPlugin('agentry', {
+    render: AgentryDocumentPanel,
   });
 })();

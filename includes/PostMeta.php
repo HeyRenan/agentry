@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace SiteToAgents;
+namespace Agentry;
 
 if (!defined('ABSPATH')) {
     exit;
@@ -10,8 +10,8 @@ if (!defined('ABSPATH')) {
 
 final class PostMeta
 {
-    private const NONCE_ACTION = 'site_to_agents_post_meta_save';
-    private const NONCE_NAME = 'site_to_agents_post_meta_nonce';
+    private const NONCE_ACTION = 'agentry_post_meta_save';
+    private const NONCE_NAME = 'agentry_post_meta_nonce';
 
     public function register(): void
     {
@@ -37,7 +37,7 @@ final class PostMeta
         $postTypes = is_array($options['post_types'] ?? null) ? $options['post_types'] : ['post', 'page'];
 
         foreach ($postTypes as $postType) {
-            register_post_meta($postType, '_site_to_agents_exclude', [
+            register_post_meta($postType, '_agentry_exclude', [
                 'type'              => 'string',
                 'single'            => true,
                 'default'           => '',
@@ -83,12 +83,12 @@ final class PostMeta
 
         $this->enqueueEditorCss();
 
-        $jsPath = SITE_TO_AGENTS_DIR . 'assets/editor.js';
-        $jsVer = SITE_TO_AGENTS_VERSION . '.' . (file_exists($jsPath) ? (string) filemtime($jsPath) : '0');
+        $jsPath = AGENTRY_DIR . 'assets/editor.js';
+        $jsVer = AGENTRY_VERSION . '.' . (file_exists($jsPath) ? (string) filemtime($jsPath) : '0');
 
         wp_enqueue_script(
-            'site-to-agents-editor',
-            SITE_TO_AGENTS_URL . 'assets/editor.js',
+            'agentry-editor',
+            AGENTRY_URL . 'assets/editor.js',
             ['wp-plugins', 'wp-editor', 'wp-element', 'wp-components', 'wp-data', 'wp-i18n'],
             $jsVer,
             true
@@ -116,8 +116,8 @@ final class PostMeta
         ];
 
         wp_add_inline_script(
-            'site-to-agents-editor',
-            'window.siteToAgentsEditor = ' . wp_json_encode($config) . ';',
+            'agentry-editor',
+            'window.agentryEditor = ' . wp_json_encode($config) . ';',
             'before'
         );
     }
@@ -170,10 +170,10 @@ final class PostMeta
             return $actions;
         }
 
-        $actions['site_to_agents_md'] = sprintf(
+        $actions['agentry_md'] = sprintf(
             '<a href="%s" target="_blank" rel="noopener noreferrer">%s</a>',
             esc_url($mdUrl),
-            esc_html__('Markdown', 'site-to-agents')
+            esc_html__('Markdown', 'agentry')
         );
 
         return $actions;
@@ -190,8 +190,8 @@ final class PostMeta
         foreach ($postTypes as $postType) {
             $supportsCustomFields = function_exists('post_type_supports') && post_type_supports($postType, 'custom-fields');
             add_meta_box(
-                'site-to-agents-meta',
-                __('Site to Agents', 'site-to-agents'),
+                'agentry-meta',
+                __('Agentry', 'agentry'),
                 [$this, 'renderMetaBox'],
                 $postType,
                 'side',
@@ -204,7 +204,7 @@ final class PostMeta
     public function renderMetaBox(\WP_Post $post): void
     {
         wp_nonce_field(self::NONCE_ACTION, self::NONCE_NAME);
-        $excluded = get_post_meta((int) $post->ID, '_site_to_agents_exclude', true) === '1';
+        $excluded = get_post_meta((int) $post->ID, '_agentry_exclude', true) === '1';
         $options = Options::get();
         $labels = $this->editorLabels();
         $seoNoindex = !empty($options['respect_noindex']) && Options::hasSeoNoindex((int) $post->ID);
@@ -230,25 +230,25 @@ final class PostMeta
             ? $this->markdownUrlForPost($post, $options)
             : '';
         ?>
-        <div class="sta-meta-box">
-            <div class="sta-editor-status">
-                <span class="sta-editor-status__state">
-                    <span class="sta-editor-dot is-<?php echo esc_attr($statusTone); ?>" aria-hidden="true"></span>
+        <div class="agentry-meta-box">
+            <div class="agentry-editor-status">
+                <span class="agentry-editor-status__state">
+                    <span class="agentry-editor-dot is-<?php echo esc_attr($statusTone); ?>" aria-hidden="true"></span>
                     <span><?php echo esc_html($statusText); ?></span>
                 </span>
             </div>
 
-            <label class="sta-meta-toggle">
-                <input type="checkbox" name="site_to_agents_exclude" value="1" <?php checked($excluded, true); ?>>
+            <label class="agentry-meta-toggle">
+                <input type="checkbox" name="agentry_exclude" value="1" <?php checked($excluded, true); ?>>
                 <span>
                     <strong><?php echo esc_html($labels['toggleLabel']); ?></strong>
-                    <span class="sta-meta-toggle__help"><?php echo esc_html($labels['toggleHelp']); ?></span>
+                    <span class="agentry-meta-toggle__help"><?php echo esc_html($labels['toggleHelp']); ?></span>
                 </span>
             </label>
 
             <?php if ($mdUrl !== '') : ?>
-                <div class="sta-editor-actions">
-                    <a class="sta-editor-btn" href="<?php echo esc_url($mdUrl); ?>" target="_blank" rel="noopener noreferrer">
+                <div class="agentry-editor-actions">
+                    <a class="agentry-editor-btn" href="<?php echo esc_url($mdUrl); ?>" target="_blank" rel="noopener noreferrer">
                         <?php echo esc_html($labels['viewMarkdown']); ?>
                     </a>
                 </div>
@@ -279,15 +279,15 @@ final class PostMeta
             return;
         }
 
-        $newExcluded = isset($_POST['site_to_agents_exclude'])
-            && is_string($_POST['site_to_agents_exclude'])
-            && sanitize_text_field(wp_unslash($_POST['site_to_agents_exclude'])) === '1';
-        $prevExcluded = get_post_meta($postId, '_site_to_agents_exclude', true) === '1';
+        $newExcluded = isset($_POST['agentry_exclude'])
+            && is_string($_POST['agentry_exclude'])
+            && sanitize_text_field(wp_unslash($_POST['agentry_exclude'])) === '1';
+        $prevExcluded = get_post_meta($postId, '_agentry_exclude', true) === '1';
 
         if ($newExcluded) {
-            update_post_meta($postId, '_site_to_agents_exclude', '1');
+            update_post_meta($postId, '_agentry_exclude', '1');
         } else {
-            delete_post_meta($postId, '_site_to_agents_exclude');
+            delete_post_meta($postId, '_agentry_exclude');
         }
 
         if ($newExcluded !== $prevExcluded) {
@@ -297,10 +297,10 @@ final class PostMeta
 
     private function enqueueEditorCss(): void
     {
-        $cssPath = SITE_TO_AGENTS_DIR . 'assets/editor.css';
-        $cssVer = SITE_TO_AGENTS_VERSION . '.' . (file_exists($cssPath) ? (string) filemtime($cssPath) : '0');
+        $cssPath = AGENTRY_DIR . 'assets/editor.css';
+        $cssVer = AGENTRY_VERSION . '.' . (file_exists($cssPath) ? (string) filemtime($cssPath) : '0');
 
-        wp_enqueue_style('site-to-agents-editor', SITE_TO_AGENTS_URL . 'assets/editor.css', [], $cssVer);
+        wp_enqueue_style('agentry-editor', AGENTRY_URL . 'assets/editor.css', [], $cssVer);
     }
 
     private function currentEditingPost(): ?\WP_Post
@@ -343,19 +343,19 @@ final class PostMeta
     private function editorLabels(): array
     {
         return [
-            'panelTitle'      => __('Site to Agents', 'site-to-agents'),
-            'statusExposed'   => __('Exposed as Markdown', 'site-to-agents'),
-            'statusExcluded'  => __('Excluded by post', 'site-to-agents'),
-            'statusDraft'     => __('Not published', 'site-to-agents'),
-            'statusNoindex'   => __('Excluded (SEO noindex)', 'site-to-agents'),
-            'statusProtected' => __('Excluded (password)', 'site-to-agents'),
-            'statusDisabled'  => __('Markdown disabled', 'site-to-agents'),
-            'toggleLabel'     => __('Exclude from Markdown & /llms.txt', 'site-to-agents'),
-            'toggleHelp'      => __('Hide this entry from AI endpoints and the site index.', 'site-to-agents'),
-            'viewMarkdown'    => __('View Markdown', 'site-to-agents'),
-            'copyUrl'         => __('Copy .md URL', 'site-to-agents'),
-            'copied'          => __('Copied', 'site-to-agents'),
-            'tokensSuffix'    => __('tokens', 'site-to-agents'),
+            'panelTitle'      => __('Agentry', 'agentry'),
+            'statusExposed'   => __('Exposed as Markdown', 'agentry'),
+            'statusExcluded'  => __('Excluded by post', 'agentry'),
+            'statusDraft'     => __('Not published', 'agentry'),
+            'statusNoindex'   => __('Excluded (SEO noindex)', 'agentry'),
+            'statusProtected' => __('Excluded (password)', 'agentry'),
+            'statusDisabled'  => __('Markdown disabled', 'agentry'),
+            'toggleLabel'     => __('Exclude from Markdown & /llms.txt', 'agentry'),
+            'toggleHelp'      => __('Hide this entry from AI endpoints and the site index.', 'agentry'),
+            'viewMarkdown'    => __('View Markdown', 'agentry'),
+            'copyUrl'         => __('Copy .md URL', 'agentry'),
+            'copied'          => __('Copied', 'agentry'),
+            'tokensSuffix'    => __('tokens', 'agentry'),
         ];
     }
 }

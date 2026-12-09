@@ -1,4 +1,4 @@
-.sta-editor-status {
+.agentry-editor-status {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -13,7 +13,7 @@
   color: #09090b;
 }
 
-.sta-editor-status__state {
+.agentry-editor-status__state {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -22,7 +22,7 @@
   white-space: nowrap;
 }
 
-.sta-editor-dot {
+.agentry-editor-dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
@@ -30,15 +30,15 @@
   background: #a1a1aa;
 }
 
-.sta-editor-dot.is-active {
+.agentry-editor-dot.is-active {
   background: #16a34a;
 }
 
-.sta-editor-dot.is-warn {
+.agentry-editor-dot.is-warn {
   background: #d97706;
 }
 
-.sta-editor-tokens {
+.agentry-editor-tokens {
   font-size: 11px;
   font-weight: 500;
   color: #52525b;
@@ -46,7 +46,7 @@
   white-space: nowrap;
 }
 
-.sta-editor-actions {
+.agentry-editor-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -55,7 +55,7 @@
   border-top: 1px solid #f0f0f2;
 }
 
-.sta-editor-btn {
+.agentry-editor-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -72,31 +72,31 @@
   cursor: pointer;
 }
 
-.sta-editor-btn:hover,
-.sta-editor-btn:focus-visible {
+.agentry-editor-btn:hover,
+.agentry-editor-btn:focus-visible {
   background: #f4f4f5;
   border-color: #a1a1aa;
   color: #09090b;
 }
 
-.sta-editor-btn.is-copied {
+.agentry-editor-btn.is-copied {
   background: #f0fdf4;
   border-color: #bbf7d0;
   color: #15803d;
 }
 
-.sta-editor-panel .components-panel__icon {
+.agentry-editor-panel .components-panel__icon {
   margin-left: 8px;
   display: inline-flex;
   align-items: center;
 }
 
 /* Classic Editor fallback */
-.sta-meta-box {
+.agentry-meta-box {
   padding-top: 4px;
 }
 
-.sta-meta-toggle {
+.agentry-meta-toggle {
   display: flex;
   align-items: flex-start;
   gap: 8px;
@@ -106,12 +106,12 @@
   color: #09090b;
 }
 
-.sta-meta-toggle input {
+.agentry-meta-toggle input {
   margin-top: 2px;
   flex-shrink: 0;
 }
 
-.sta-meta-toggle__help {
+.agentry-meta-toggle__help {
   display: block;
   margin-top: 2px;
   font-size: 11.5px;

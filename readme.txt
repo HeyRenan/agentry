@@ -1,10 +1,10 @@
-=== Site to Agents ===
+=== Agentry ===
 Contributors: heyrenan
 Tags: ai agents, markdown, llms.txt, content-signal, llm
 Requires at least: 6.7
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.1.5
+Stable tag: 1.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -12,7 +12,7 @@ Serve clean Markdown (Accept: text/markdown, .md), /llms.txt, and Content-Signal
 
 == Description ==
 
-Site to Agents prepares any WordPress site for AI assistants and LLM crawlers without external dependencies, frontend JavaScript, or conflicts with Cloudflare and SEO plugins.
+Agentry prepares any WordPress site for AI assistants and LLM crawlers without external dependencies, frontend JavaScript, or conflicts with Cloudflare and SEO plugins.
 
 = Features =
 
@@ -20,14 +20,14 @@ Site to Agents prepares any WordPress site for AI assistants and LLM crawlers wi
 * **Pure PHP HTML-to-Markdown**: Converts Gutenberg/Classic content to clean Markdown with safe YAML frontmatter, GFM tables, fenced code, and hidden-element stripping
 * **`/llms.txt` & `/llms-full.txt`**: Dynamic Markdown site guide honoring SEO `noindex` rules and per-post exclusions
 * **`Content-Signal` & Discovery**: Emits `Content-Signal` (`search`, `ai-input`, `ai-train`), RFC 8288 `Link` headers, and `<link rel="alternate" type="text/markdown">` without touching `robots.txt`
-* **Live Preview & Health Check**: Real-time `Markdown` and `/llms.txt` previews (including page switcher and token-savings badge) plus a live loopback Health Check in **Settings -> Site to Agents**
+* **Live Preview & Health Check**: Real-time `Markdown` and `/llms.txt` previews (including page switcher and token-savings badge) plus a live loopback Health Check in **Settings -> Agentry**
 * **Clean footprint**: Zero frontend scripts, single autoloaded option, JSON export/import, and complete cleanup on uninstall
 
 == Installation ==
 
-1. Upload the `site-to-agents` folder to `/wp-content/plugins/` or install via the plugin ZIP.
+1. Upload the `agentry` folder to `/wp-content/plugins/` or install via the plugin ZIP.
 2. Activate the plugin through the **Plugins** menu in WordPress.
-3. Open **Settings -> Site to Agents**, review your Markdown & /llms.txt toggles, and open the **Health** tab to run **Run check** and verify cache compatibility.
+3. Open **Settings -> Agentry**, review your Markdown & /llms.txt toggles, and open the **Health** tab to run **Run check** and verify cache compatibility.
 
 == Frequently Asked Questions ==
 
@@ -35,10 +35,10 @@ Site to Agents prepares any WordPress site for AI assistants and LLM crawlers wi
 It gives any WordPress site the same `Accept: text/markdown`, `Vary: Accept`, `X-Markdown-Tokens`, and `Content-Signal` protocol directly at the origin—without needing a Cloudflare Pro+ plan—plus `/llms.txt`.
 
 = Will this conflict with Cloudflare or my SEO plugin's robots.txt? =
-No. Site to Agents does not modify `robots.txt`, so it never conflicts with Cloudflare Managed robots.txt, Yoast SEO, Rank Math, or SEOPress.
+No. Agentry does not modify `robots.txt`, so it never conflicts with Cloudflare Managed robots.txt, Yoast SEO, Rank Math, or SEOPress.
 
 = What happens with page caches like WP Rocket, LiteSpeed, or Nginx? =
-Site to Agents includes a built-in **Health Check** that simulates both a browser (`Accept: text/html`) and an AI agent (`Accept: text/markdown`) against your live site and flags cache issues immediately.
+Agentry includes a built-in **Health Check** that simulates both a browser (`Accept: text/html`) and an AI agent (`Accept: text/markdown`) against your live site and flags cache issues immediately.
 
 == Screenshots ==
 
@@ -48,9 +48,13 @@ Site to Agents includes a built-in **Health Check** that simulates both a browse
 
 == Changelog ==
 
+= 1.2.0 =
+* Renamed the plugin from "Site to Agents" to "Agentry" (new slug, text domain, and prefixes).
+* Fixed shared cache storing output for logged-in users: Markdown and `llms.txt` caches are now used only for anonymous requests.
+
 = 1.1.5 =
 * Removed bundled translation files so translations are managed via translate.wordpress.org.
-* Standardized internal post meta, transient, nonce, and query parameter prefixes to `site_to_agents_*` for WordPress.org compliance.
+* Standardized internal post meta, transient, nonce, and query parameter prefixes to `agentry_*` for WordPress.org compliance.
 * Hardened explicit query/POST sanitization and verified compatibility with WordPress 7.2.
 
 = 1.1.4 =
@@ -68,14 +72,14 @@ Site to Agents includes a built-in **Health Check** that simulates both a browse
 * Added live `/llms-full.txt` preview switching alongside `/llms.txt` in the `llms.txt` tab.
 
 = 1.1.1 =
-* Reorganized Settings -> Site to Agents into 4 clean, plug-and-play tabs (**Markdown**, **llms.txt**, **Permissions & Cache**, **Health Check**) with a persistent top Active switch and **Save changes** button, collapsible advanced Markdown options, and dedicated side-by-side live previews.
+* Reorganized Settings -> Agentry into 4 clean, plug-and-play tabs (**Markdown**, **llms.txt**, **Permissions & Cache**, **Health Check**) with a persistent top Active switch and **Save changes** button, collapsible advanced Markdown options, and dedicated side-by-side live previews.
 
 = 1.1.0 =
 * Added **Included taxonomies (`/llms.txt`)** chip controls (Categories, Tags, public custom taxonomies) with automatic term cache invalidation.
 * Added **Additional `/llms.txt` Markdown** editor field with live `/llms.txt` preview updates and JSON export/import support.
 
 = 1.0.4 =
-* Added a Health Check warning when `/llms.txt` is served by another plugin or a static file (missing `X-Site-To-Agents` header) instead of Site to Agents.
+* Added a Health Check warning when `/llms.txt` is served by another plugin or a static file (missing `X-Agentry` header) instead of Agentry.
 
 = 1.0.3 =
 * Added `Cache-Control: public, max-age=<ttl>` headers to dedicated Markdown and `/llms.txt` endpoints for edge/proxy caching and `Cache-Control: private, no-cache` to canonical `Accept: text/markdown` responses to prevent proxy cache poisoning.
@@ -87,7 +91,7 @@ Site to Agents includes a built-in **Health Check** that simulates both a browse
 * Replaced legacy post meta box with a native Block Editor (Gutenberg) sidebar panel with live Markdown status, token count, exclusion toggle, and `.md` URL actions (keeping Classic Editor fallback).
 * Redesigned plugin brand identity and 3-tab admin UI with asset cache-busting.
 * Fixed clipboard copy fallback on non-HTTPS (HTTP) origins in both Block Editor and Admin previews.
-* Fixed REST auth callback for `_sta_exclude` on unsaved posts, URL-encoded/accented `.md` slugs, `suffix_enabled` discovery guards, `SelfTest` / `LlmsTxt` exclusion handling, and `post_types` JSON export/import.
+* Fixed REST auth callback for `_agentry_exclude` on unsaved posts, URL-encoded/accented `.md` slugs, `suffix_enabled` discovery guards, `SelfTest` / `LlmsTxt` exclusion handling, and `post_types` JSON export/import.
 
 = 1.0.0 =
 * Initial public release.

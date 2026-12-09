@@ -1,8 +1,8 @@
-# Site to Agents
+# Agentry
 
-![Site to Agents](docs/banner.png)
+![Agentry](docs/banner.png)
 
-[![CI](https://github.com/HeyRenan/site-to-agents/actions/workflows/ci.yml/badge.svg)](https://github.com/HeyRenan/site-to-agents/actions/workflows/ci.yml)
+[![CI](https://github.com/HeyRenan/agentry/actions/workflows/ci.yml/badge.svg)](https://github.com/HeyRenan/agentry/actions/workflows/ci.yml)
 &nbsp;[![License: GPL v2+](https://img.shields.io/badge/license-GPL--2.0--or--later-blue.svg)](LICENSE)
 &nbsp;[![WordPress 6.7+](https://img.shields.io/badge/WordPress-6.7%2B-21759b.svg)](https://wordpress.org)
 &nbsp;[![PHP 8.1+](https://img.shields.io/badge/PHP-8.1%2B-777bb4.svg)](https://php.net)
@@ -11,7 +11,7 @@ Serve clean Markdown (`Accept: text/markdown`, `.md`, `?format=md`), `/llms.txt`
 
 No Composer runtime dependencies, no jQuery, single autoloaded option, no upsells, and no bloat.
 
-![Site to Agents Settings](docs/screenshots/settings.png)
+![Agentry Settings](docs/screenshots/settings.png)
 
 ## Features
 
@@ -26,54 +26,54 @@ No Composer runtime dependencies, no jQuery, single autoloaded option, no upsell
 
 ### From Release ZIP (recommended)
 
-1. Download `site-to-agents.zip` from [Releases](https://github.com/HeyRenan/site-to-agents/releases).
-2. In WordPress admin, go to **Plugins → Add New → Upload Plugin** and activate **Site to Agents**.
-3. Configure at **Settings → Site to Agents**.
+1. Download `agentry.zip` from [Releases](https://github.com/HeyRenan/agentry/releases).
+2. In WordPress admin, go to **Plugins → Add New → Upload Plugin** and activate **Agentry**.
+3. Configure at **Settings → Agentry**.
 
 ### Composer
 
 ```bash
-composer require heyrenan/site-to-agents
+composer require heyrenan/agentry
 ```
 
 ### Manual / Git
 
 ```bash
 cd wp-content/plugins
-git clone https://github.com/HeyRenan/site-to-agents.git
+git clone https://github.com/HeyRenan/agentry.git
 ```
 
 ## Developer Hooks
 
 ```php
 // Override default settings
-add_filter('site_to_agents_defaults', function (array $defaults): array {
+add_filter('agentry_defaults', function (array $defaults): array {
     $defaults['signal_ai_train'] = 'yes';
     return $defaults;
 });
 
 // Filter resolved options at runtime
-add_filter('site_to_agents_options', function (array $options): array {
+add_filter('agentry_options', function (array $options): array {
     return $options;
 });
 
 // Customize rendered HTML before Markdown conversion (e.g. inject ACF fields)
-add_filter('site_to_agents_post_html', function (string $html, WP_Post $post, array $options): string {
+add_filter('agentry_post_html', function (string $html, WP_Post $post, array $options): string {
     return $html;
 }, 10, 3);
 
 // Customize final Markdown output
-add_filter('site_to_agents_post_markdown', function (string $markdown, WP_Post $post, array $options): string {
+add_filter('agentry_post_markdown', function (string $markdown, WP_Post $post, array $options): string {
     return $markdown;
 }, 10, 3);
 
 // Customize /llms.txt and /llms-full.txt output
-add_filter('site_to_agents_llms_txt', function (string $output, array $options): string {
+add_filter('agentry_llms_txt', function (string $output, array $options): string {
     return $output;
 }, 10, 2);
 
 // Customize token estimate calculation
-add_filter('site_to_agents_token_estimate', function (int $tokens, string $markdown): int {
+add_filter('agentry_token_estimate', function (int $tokens, string $markdown): int {
     return $tokens;
 }, 10, 2);
 ```

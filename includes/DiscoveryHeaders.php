@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace SiteToAgents;
+namespace Agentry;
 
 if (!defined('ABSPATH')) {
     exit;

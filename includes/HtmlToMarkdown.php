@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace SiteToAgents;
+namespace Agentry;
 
 use DOMComment;
 use DOMDocument;
@@ -131,7 +131,7 @@ final class HtmlToMarkdown
     public static function estimateTokens(string $markdown): int
     {
         $tokens = max(1, (int) ceil(mb_strlen($markdown) / 4));
-        $filtered = apply_filters('site_to_agents_token_estimate', $tokens, $markdown);
+        $filtered = apply_filters('agentry_token_estimate', $tokens, $markdown);
 
         return is_int($filtered) && $filtered > 0 ? $filtered : $tokens;
     }

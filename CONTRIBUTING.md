@@ -1,6 +1,6 @@
-# Contributing to Site to Agents
+# Contributing to Agentry
 
-Thanks for helping improve Site to Agents!
+Thanks for helping improve Agentry!
 
 ## Principles
 

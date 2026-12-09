@@ -3,26 +3,26 @@
 declare(strict_types=1);
 
 define('ABSPATH', __DIR__ . '/../');
-define('SITE_TO_AGENTS_VERSION', '1.1.5');
-define('SITE_TO_AGENTS_FILE', dirname(__DIR__) . '/site-to-agents.php');
-define('SITE_TO_AGENTS_DIR', dirname(__DIR__) . '/');
-define('SITE_TO_AGENTS_URL', 'https://example.test/wp-content/plugins/site-to-agents/');
-define('SITE_TO_AGENTS_OPTION', 'site_to_agents_settings');
-define('SITE_TO_AGENTS_CACHE_VERSION_OPTION', 'site_to_agents_cache_version');
+define('AGENTRY_VERSION', '1.2.0');
+define('AGENTRY_FILE', dirname(__DIR__) . '/agentry.php');
+define('AGENTRY_DIR', dirname(__DIR__) . '/');
+define('AGENTRY_URL', 'https://example.test/wp-content/plugins/agentry/');
+define('AGENTRY_OPTION', 'agentry_settings');
+define('AGENTRY_CACHE_VERSION_OPTION', 'agentry_cache_version');
 
-$GLOBALS['sta_test_options'] = [];
-$GLOBALS['sta_test_transients'] = [];
-$GLOBALS['sta_test_post_meta'] = [];
-$GLOBALS['sta_test_post_terms'] = [];
-$GLOBALS['sta_test_posts'] = [];
-$GLOBALS['sta_test_comments'] = [];
-$GLOBALS['sta_test_actions'] = [];
-$GLOBALS['sta_test_filters'] = [];
-$GLOBALS['sta_test_enqueued_styles'] = [];
-$GLOBALS['sta_test_enqueued_scripts'] = [];
-$GLOBALS['sta_test_inline_scripts'] = [];
-$GLOBALS['sta_test_can_manage'] = true;
-$GLOBALS['sta_test_is_admin'] = false;
+$GLOBALS['agentry_test_options'] = [];
+$GLOBALS['agentry_test_transients'] = [];
+$GLOBALS['agentry_test_post_meta'] = [];
+$GLOBALS['agentry_test_post_terms'] = [];
+$GLOBALS['agentry_test_posts'] = [];
+$GLOBALS['agentry_test_comments'] = [];
+$GLOBALS['agentry_test_actions'] = [];
+$GLOBALS['agentry_test_filters'] = [];
+$GLOBALS['agentry_test_enqueued_styles'] = [];
+$GLOBALS['agentry_test_enqueued_scripts'] = [];
+$GLOBALS['agentry_test_inline_scripts'] = [];
+$GLOBALS['agentry_test_can_manage'] = true;
+$GLOBALS['agentry_test_is_admin'] = false;
 
 class WP_Post
 {
@@ -60,7 +60,7 @@ class WP
 
 function apply_filters(string $hook, mixed $value, mixed ...$args): mixed
 {
-    foreach ($GLOBALS['sta_test_filters'][$hook] ?? [] as $callback) {
+    foreach ($GLOBALS['agentry_test_filters'][$hook] ?? [] as $callback) {
         $value = $callback($value, ...$args);
     }
 
@@ -69,53 +69,53 @@ function apply_filters(string $hook, mixed $value, mixed ...$args): mixed
 
 function add_action(string $hook, callable|array $callback, int $priority = 10, int $args = 1): bool
 {
-    $GLOBALS['sta_test_actions'][$hook][] = $callback;
+    $GLOBALS['agentry_test_actions'][$hook][] = $callback;
     return true;
 }
 
 function add_filter(string $hook, callable|array $callback, int $priority = 10, int $args = 1): bool
 {
-    $GLOBALS['sta_test_filters'][$hook][] = $callback;
+    $GLOBALS['agentry_test_filters'][$hook][] = $callback;
     return true;
 }
 
 function plugin_basename(string $file): string
 {
-    return 'site-to-agents/site-to-agents.php';
+    return 'agentry/agentry.php';
 }
 
 function get_option(string $name, mixed $default = false): mixed
 {
-    return array_key_exists($name, $GLOBALS['sta_test_options'])
-        ? $GLOBALS['sta_test_options'][$name]
+    return array_key_exists($name, $GLOBALS['agentry_test_options'])
+        ? $GLOBALS['agentry_test_options'][$name]
         : $default;
 }
 
 function update_option(string $name, mixed $value, string|bool|null $autoload = null): bool
 {
-    $GLOBALS['sta_test_options'][$name] = $value;
+    $GLOBALS['agentry_test_options'][$name] = $value;
     return true;
 }
 
 function is_user_logged_in(): bool
 {
-    return $GLOBALS['sta_logged_in'] ?? false;
+    return $GLOBALS['agentry_logged_in'] ?? false;
 }
 
 function get_transient(string $key): mixed
 {
-    return $GLOBALS['sta_test_transients'][$key] ?? false;
+    return $GLOBALS['agentry_test_transients'][$key] ?? false;
 }
 
 function set_transient(string $key, mixed $value, int $expiration = 0): bool
 {
-    $GLOBALS['sta_test_transients'][$key] = $value;
+    $GLOBALS['agentry_test_transients'][$key] = $value;
     return true;
 }
 
 function delete_transient(string $key): bool
 {
-    unset($GLOBALS['sta_test_transients'][$key]);
+    unset($GLOBALS['agentry_test_transients'][$key]);
     return true;
 }
 
@@ -140,7 +140,7 @@ function wp_reset_postdata(): void
 
 function get_post_meta(int $postId, string $key = '', bool $single = false): mixed
 {
-    $meta = $GLOBALS['sta_test_post_meta'][$postId] ?? [];
+    $meta = $GLOBALS['agentry_test_post_meta'][$postId] ?? [];
     if ($key === '') {
         return $meta;
     }
@@ -150,13 +150,13 @@ function get_post_meta(int $postId, string $key = '', bool $single = false): mix
 
 function update_post_meta(int $postId, string $key, mixed $value): bool
 {
-    $GLOBALS['sta_test_post_meta'][$postId][$key] = $value;
+    $GLOBALS['agentry_test_post_meta'][$postId][$key] = $value;
     return true;
 }
 
 function delete_post_meta(int $postId, string $key): bool
 {
-    unset($GLOBALS['sta_test_post_meta'][$postId][$key]);
+    unset($GLOBALS['agentry_test_post_meta'][$postId][$key]);
     return true;
 }
 
@@ -181,7 +181,7 @@ function get_post_type_object(string $postType): ?object
 
 function get_posts(array $args = []): array
 {
-    $posts = $GLOBALS['sta_test_posts'];
+    $posts = $GLOBALS['agentry_test_posts'];
     if (empty($args['post_type'])) {
         return $posts;
     }
@@ -230,12 +230,12 @@ function get_taxonomies(array|string $args = [], string $output = 'names'): arra
 
 function wp_get_post_terms(int $postId, string $taxonomy, array $args = []): array
 {
-    return $GLOBALS['sta_test_post_terms'][$postId][$taxonomy] ?? [];
+    return $GLOBALS['agentry_test_post_terms'][$postId][$taxonomy] ?? [];
 }
 
 function get_comments(array $args = []): array
 {
-    return $GLOBALS['sta_test_comments'][$args['post_id'] ?? 0] ?? [];
+    return $GLOBALS['agentry_test_comments'][$args['post_id'] ?? 0] ?? [];
 }
 
 function strip_shortcodes(string $content): string
@@ -356,28 +356,28 @@ function get_bloginfo(string $show = ''): string
 
 function is_admin(): bool
 {
-    return $GLOBALS['sta_test_is_admin'];
+    return $GLOBALS['agentry_test_is_admin'];
 }
 
 function wp_enqueue_style(string $handle, string $src = '', array $deps = [], string|bool|null $ver = false): void
 {
-    $GLOBALS['sta_test_enqueued_styles'][$handle] = $src;
+    $GLOBALS['agentry_test_enqueued_styles'][$handle] = $src;
 }
 
 function wp_enqueue_script(string $handle, string $src = '', array $deps = [], string|bool|null $ver = false, array|bool $args = []): void
 {
-    $GLOBALS['sta_test_enqueued_scripts'][$handle] = $src;
+    $GLOBALS['agentry_test_enqueued_scripts'][$handle] = $src;
 }
 
 function wp_add_inline_script(string $handle, string $data, string $position = 'after'): bool
 {
-    $GLOBALS['sta_test_inline_scripts'][$handle][] = ['position' => $position, 'data' => $data];
+    $GLOBALS['agentry_test_inline_scripts'][$handle][] = ['position' => $position, 'data' => $data];
     return true;
 }
 
 function current_user_can(string $capability): bool
 {
-    return $GLOBALS['sta_test_can_manage'];
+    return $GLOBALS['agentry_test_can_manage'];
 }
 
 function wp_json_encode(mixed $data, int $flags = 0): string|false
