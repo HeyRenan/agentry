@@ -640,6 +640,7 @@ final class MarkdownEndpoint
     private function resolveCurrentViewMarkdown(array $options): ?string
     {
         $ttl = (int) ($options['cache_ttl'] ?? 3600);
+        $canUseCache = Options::canUseSharedCache($ttl);
         $cacheKey = '';
 
         if (is_singular()) {
@@ -648,7 +649,7 @@ final class MarkdownEndpoint
                 return null;
             }
 
-            if ($ttl > 0) {
+            if ($canUseCache) {
                 $cacheKey = Options::postCacheKey((int) $post->ID);
                 $cached = get_transient($cacheKey);
                 if (is_string($cached) && $cached !== '') {
@@ -661,7 +662,7 @@ final class MarkdownEndpoint
                 return null;
             }
 
-            if ($ttl > 0 && $cacheKey !== '') {
+            if ($canUseCache) {
                 set_transient($cacheKey, $rendered, $ttl);
             }
 
@@ -672,7 +673,7 @@ final class MarkdownEndpoint
             $requestUri = Options::serverString('REQUEST_URI', '/');
             $path = Options::normalizeRequestPath($requestUri, home_url('/'));
 
-            if ($ttl > 0) {
+            if ($canUseCache) {
                 $cacheKey = Options::archiveCacheKey($path);
                 $cached = get_transient($cacheKey);
                 if (is_string($cached) && $cached !== '') {
@@ -694,7 +695,7 @@ final class MarkdownEndpoint
             $url = rtrim(home_url('/'), '/') . ($path === '/index.md' ? '/' : $path);
 
             $rendered = self::renderArchiveMarkdown($title, $description, $url, $posts, $options);
-            if ($ttl > 0 && $cacheKey !== '') {
+            if ($canUseCache) {
                 set_transient($cacheKey, $rendered, $ttl);
             }
 

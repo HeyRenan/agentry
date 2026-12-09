@@ -110,6 +110,11 @@ if ($prevMethod === null) {
     $_SERVER['REQUEST_METHOD'] = $prevMethod;
 }
 
+sta_assert(Options::canUseSharedCache(3600) === true, 'shared cache allowed for anonymous visitors');
+sta_assert(Options::canUseSharedCache(0) === false, 'shared cache disabled when ttl is zero');
+$GLOBALS['sta_logged_in'] = true;
+sta_assert(Options::canUseSharedCache(3600) === false, 'shared cache never used for logged-in users');
+$GLOBALS['sta_logged_in'] = false;
 sta_assert(Options::etagMatches('"abc"', '"abc"') === true, 'etagMatches exact match');
 sta_assert(Options::etagMatches('"abc"', 'W/"abc"') === true, 'etagMatches weak ETag prefix');
 sta_assert(Options::etagMatches('"abc"', '"xyz", W/"abc"') === true, 'etagMatches comma-separated list');

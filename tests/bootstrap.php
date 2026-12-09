@@ -97,6 +97,11 @@ function update_option(string $name, mixed $value, string|bool|null $autoload = 
     return true;
 }
 
+function is_user_logged_in(): bool
+{
+    return $GLOBALS['sta_logged_in'] ?? false;
+}
+
 function get_transient(string $key): mixed
 {
     return $GLOBALS['sta_test_transients'][$key] ?? false;

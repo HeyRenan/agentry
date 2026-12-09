@@ -37,8 +37,9 @@ final class LlmsTxt
 
         $ttl = (int) ($options['cache_ttl'] ?? 3600);
         $cacheKey = Options::llmsCacheKey($isFull);
+        $canUseCache = Options::canUseSharedCache($ttl);
 
-        if ($ttl > 0) {
+        if ($canUseCache) {
             $cached = get_transient($cacheKey);
             if (is_string($cached) && $cached !== '') {
                 $this->outputMarkdown($cached, $options);
@@ -61,7 +62,7 @@ final class LlmsTxt
             $output = self::buildIndex($options, $grouped, $siteMeta, $taxonomyGroups);
         }
 
-        if ($ttl > 0) {
+        if ($canUseCache) {
             set_transient($cacheKey, $output, $ttl);
         }
 

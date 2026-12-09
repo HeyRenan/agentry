@@ -129,6 +129,14 @@ final class Options
         update_option(SITE_TO_AGENTS_CACHE_VERSION_OPTION, (string) time() . '-' . wp_rand(100, 999), true);
     }
 
+    /**
+     * Shared transients serve every visitor, so only anonymous requests may read or write them.
+     */
+    public static function canUseSharedCache(int $ttl): bool
+    {
+        return $ttl > 0 && !(function_exists('is_user_logged_in') && is_user_logged_in());
+    }
+
     public static function postCacheKey(int $postId): string
     {
         return 'site_to_agents_md_' . md5(self::cacheVersion() . '|post|' . $postId);
